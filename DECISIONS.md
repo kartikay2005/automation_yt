@@ -1,5 +1,9 @@
 # Technical decisions
 
+## 29 December 2026 — Immediate release
+
+Keep the private default in the general upload API. The dashboard uses a separate immediate release action that binds confirmation to the current review fingerprint and clears proposed times. Persist immediate intent for interrupted uploads. Require YouTube to return public visibility before recording PUBLISHED. Both release paths enforce news freshness.
+
 ## 28 December 2026 — Require Gemini Kore
 
 Enforce the channel voice in the shared renderer for every production script. Reject alternate settings before claiming a job and require matching provider and voice metadata for cached audio. Keep synthetic demo tests separate. Archive legacy Windows reviews using terminal CANCELLED status and the reason `Archived Windows narration` so the studio can hide them while retaining files and render history.

@@ -38,7 +38,7 @@ def schedule_utc(value):
 def display_ist(value):
     return datetime.fromisoformat(value).astimezone(IST).isoformat()
 
-def release_preview(store, ident, current=None):
+def release_preview(store, ident, current=None, *, immediate=False):
     """Try India lunch, India evening and a later Europe/Americas window."""
     current = (current or datetime.now(IST)).astimezone(IST)
     with store.db() as db:
@@ -46,6 +46,9 @@ def release_preview(store, ident, current=None):
         if not row or row["status"] not in ("READY_FOR_REVIEW", "APPROVED") or row["youtube_id"] or row["upload_session"]:
             raise ValueError("Only an unuploaded review can be scheduled.")
         fingerprint = store.fingerprint(row, db)
+        if immediate:
+            return {"time":None, "fingerprint":fingerprint, "title":row["title"], "updated":row["updated"],
+                    "release":"immediate"}
         reserved = [datetime.fromisoformat(r[0]).astimezone(IST) for r in db.execute(
             "SELECT publish_at FROM content WHERE id != ? AND publish_at IS NOT NULL AND status != 'CANCELLED'", (ident,))]
     for day in range(len(reserved) + 3):
@@ -61,20 +64,23 @@ def release_preview(store, ident, current=None):
                     "title":row["title"], "updated":row["updated"]}
     raise ValueError("No available release time.")
 
-def approve_schedule(store, ident, data):
+def approve_release(store, ident, data, *, immediate=False):
     publishing_disabled()
+    if immediate and data.get("publish_now") is not True:
+        raise ValueError("Confirm immediate public release.")
     if not all(data.get(k) is True for k in ("reviewed", "authorize_upload", "authorize_publication")):
         raise ValueError("Confirm review, upload and public release.")
     with upload_lock(store):
         store.recover_uploads()
-        preview = release_preview(store, ident)
+        preview = release_preview(store, ident, immediate=immediate)
         if any(data.get(k) != v for k, v in preview.items()):
             raise ValueError("Video or available time changed. Reopen the confirmation.")
         store.approve(ident, expected_fingerprint=preview["fingerprint"])
         store.schedule(ident, preview["time"])
-        store.authorize_schedule(ident, preview["time"])
+        if not immediate:
+            store.authorize_schedule(ident, preview["time"])
         try:
-            _upload(store, ident, True, False)
+            _upload(store, ident, True, False, immediate=immediate)
         except Exception as error:
             # A failed preflight must not leave permission for a later unattended retry.
             with store.db() as db:
@@ -222,7 +228,7 @@ def upload(store, ident, authorize_upload=False, private_test=True):
         store.recover_uploads()
         return _upload(store, ident, authorize_upload, private_test)
 
-def _upload(store, ident, authorize_upload, private_test):
+def _upload(store, ident, authorize_upload, private_test, *, immediate=False):
     if type(private_test) is not bool:
         raise ValueError("private_test must be a boolean")
     row = store.get(ident)
@@ -231,23 +237,24 @@ def _upload(store, ident, authorize_upload, private_test):
     if row["upload_session"]:
         raise ValueError("Existing upload session requires reconciliation before another upload")
     from .quality import validate
-    if not private_test and (not row["publish_at"] or datetime.fromisoformat(row["publish_at"]) <= datetime.now(timezone.utc)):
+    scheduled = not private_test and not immediate
+    if scheduled and (not row["publish_at"] or datetime.fromisoformat(row["publish_at"]) <= datetime.now(timezone.utc)):
         raise ValueError("A future approved publishing time is required")
-    if not private_test:
+    if scheduled:
         with store.db() as db:
             permission = db.execute("SELECT mode FROM publish_permissions WHERE content_id=?", (ident,)).fetchone()
         if not permission or permission[0] != "scheduled":
             raise ValueError("Explicit publication authorization required")
-    script = reviewed_script(store, row, scheduled=not private_test)
+    script = reviewed_script(store, row, scheduled=scheduled, immediate=immediate)
     validate(row["video_path"], script)
     token = access_token(upload_store=store)
     store.youtube_reserve("videos.insert")
     metadata = {"snippet":{"title":row["title"], "description":row["description"] or "",
         "tags":(row["hashtags"] or "").replace("#","").split(), "categoryId":"27"},
-        "status":{"privacyStatus":"private", "selfDeclaredMadeForKids":False}}
-    if not private_test:
+        "status":{"privacyStatus":"public" if immediate else "private", "selfDeclaredMadeForKids":False}}
+    if scheduled:
         metadata["status"]["publishAt"] = row["publish_at"]
-    store.begin_upload(ident, private_test, row["publish_at"])
+    store.begin_upload(ident, private_test, row["publish_at"], immediate=immediate)
     file = Path(row["video_path"])
     try:
         with request("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
@@ -261,27 +268,31 @@ def _upload(store, ident, authorize_upload, private_test):
             db.execute("UPDATE content SET upload_session=? WHERE id=?", (session, ident))
         result = send_chunks(session, file, token)
         video_id = result["id"]
-        state, warning = release_status(result, None if private_test else row["publish_at"])
+        state, warning = release_status(result, None if private_test else row["publish_at"], immediate=immediate)
         store.transition(ident, state, youtube_id=video_id, error=warning)
         return video_id
     except Exception:
         store.transition(ident, "FAILED", error="Upload interrupted. Reconcile saved session before retrying.")
         raise RuntimeError("Upload failed or uncertain. Check for a saved session.") from None
 
-def reviewed_script(store, row, scheduled=False):
+def reviewed_script(store, row, scheduled=False, *, immediate=False):
     store.verify_review(row["id"])
     script = json.loads(Path(row["script_path"]).read_text(encoding="utf-8"))
     if script.get("format") == "editorial":
         from .briefs import validate_editorial
         validate_editorial(script)
-        if scheduled and script["category"].strip().casefold() == "news":
+        if (scheduled or immediate) and script["category"].strip().casefold() == "news":
             from datetime import date
-            release = datetime.fromisoformat(row["publish_at"]).astimezone(IST).date()
+            release = datetime.now(IST).date() if immediate else datetime.fromisoformat(row["publish_at"]).astimezone(IST).date()
             if release > date.fromisoformat(script["as_of"]) + timedelta(days=7):
                 raise ValueError("News source check would be stale at publication")
     return script
 
-def release_status(result, expected):
+def release_status(result, expected, *, immediate=False):
+    if immediate:
+        if (result.get("status") or {}).get("privacyStatus") == "public":
+            return "PUBLISHED", None
+        return "UPLOAD_UNVERIFIED", "Uploaded, but YouTube did not confirm public visibility. Check YouTube Studio before retrying."
     if not expected:
         return "PRIVATE_UPLOADED", None
     status = result.get("status") or {}
@@ -357,7 +368,7 @@ def _reconcile(store, ident, authorize_resume):
             if intent[0] == "scheduled" and (not row["publish_at"] or
                     datetime.fromisoformat(row["publish_at"]) <= datetime.now(timezone.utc)):
                 raise ValueError("Scheduled time has passed. Inspect the existing session in YouTube.")
-            reviewed_script(store, row, scheduled=intent[0] == "scheduled")
+            reviewed_script(store, row, scheduled=intent[0] == "scheduled", immediate=intent[0] == "immediate")
             result = send_chunks(row["upload_session"], file, token, offset)
         else:
             raise RuntimeError("Unexpected session response")
@@ -365,7 +376,8 @@ def _reconcile(store, ident, authorize_resume):
     with store.db() as db:
         permission = db.execute("SELECT mode FROM publish_permissions WHERE content_id=?", (ident,)).fetchone()
         video_id = result["id"]
-        status, warning = release_status(result, row["publish_at"] if permission and permission[0] == "scheduled" else None)
+        status, warning = release_status(result, row["publish_at"] if permission and permission[0] == "scheduled" else None,
+                                         immediate=bool(permission and permission[0] == "immediate"))
         db.execute("UPDATE content SET youtube_id=?,status=?,updated=?,error=? WHERE id=?",
                    (video_id, status, now(), warning, ident))
         store.event(db, ident, "UPLOAD_RECONCILED")

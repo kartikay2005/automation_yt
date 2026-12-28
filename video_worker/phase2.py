@@ -39,18 +39,18 @@ def action(ident, name, data):
         if data.get("reviewed") is not True:
             raise ValueError("Human review confirmation required")
         store.approve(ident)
-    elif name == "suggest-release":
+    elif name in ("suggest-release", "preview-now"):
         youtube.publishing_disabled()
-        return youtube.release_preview(store, ident)
-    elif name == "approve-schedule":
-        return youtube.approve_schedule(store, ident, data)
+        return youtube.release_preview(store, ident, immediate=name == "preview-now")
+    elif name in ("approve-schedule", "publish-now"):
+        return youtube.approve_release(store, ident, data, immediate=name == "publish-now")
     elif name == "cancel":
         store.request_cancel(ident)
     elif name == "reject":
         if not data.get("reason"):
             raise ValueError("Rejection reason required")
-        if store.get(ident)["status"] != "READY_FOR_REVIEW":
-            raise ValueError("Only a pending review can be rejected")
+        if store.get(ident)["status"] not in ("READY_FOR_REVIEW", "APPROVED"):
+            raise ValueError("Only an unuploaded review can be rejected")
         store.transition(ident, "CANCELLED", approved=0, error=str(data["reason"])[:500])
     elif name == "retry":
         if store.get(ident)["upload_session"]:

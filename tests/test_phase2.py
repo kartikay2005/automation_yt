@@ -204,7 +204,7 @@ class QueueTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "human review"):
             self.store.verify_review(ident)
 
-    def reviewed_upload_fixture(self, topic):
+    def reviewed_upload_fixture(self, topic, approve=True):
         ident = self.store.add(topic)
         for state in ("GENERATING", "RENDERING", "VALIDATING"):
             self.store.transition(ident, state)
@@ -215,8 +215,43 @@ class QueueTests(unittest.TestCase):
             path.write_bytes(contents)
             paths[field] = str(path)
         self.store.transition(ident, "READY_FOR_REVIEW", **paths, title="Test")
-        self.store.approve(ident)
+        if approve:
+            self.store.approve(ident)
         return ident
+
+    def test_publish_now_needs_specific_confirmation(self):
+        ident = self.reviewed_upload_fixture("Immediate release", approve=False)
+        self.store.schedule(ident, "2099-01-01T12:00:00+00:00")
+        with patch("video_worker.phase2.default_store", return_value=self.store), \
+             patch("video_worker.quality.validate"), patch("video_worker.youtube.access_token", return_value="test"), \
+             patch("video_worker.youtube.request") as request, patch("video_worker.youtube.send_chunks") as send:
+            preview = action(ident, "preview-now", {})
+            data = dict(preview, reviewed=True, authorize_upload=True, authorize_publication=True, publish_now=True)
+            for change in ({"reviewed":False}, {"authorize_upload":False}, {"authorize_publication":False},
+                           {"publish_now":False}, {"fingerprint":"changed"}, {"time":"wrong"}):
+                with self.assertRaises(ValueError):
+                    action(ident, "publish-now", {**data, **change})
+            with self.assertRaises(ValueError):
+                action(ident, "approve-schedule", data)
+            request.assert_not_called()
+            self.assertEqual(self.store.get(ident)["status"], "READY_FOR_REVIEW")
+            request.return_value.__enter__.return_value.headers = {"Location":"https://example.invalid/session"}
+            send.return_value = {"id":"example","status":{"privacyStatus":"public"}}
+            row = action(ident, "publish-now", data)
+            self.assertEqual(row["status"], "PUBLISHED")
+            self.assertIsNone(row["publish_at"])
+            status = json.loads(request.call_args.args[1])["status"]
+            self.assertEqual(status["privacyStatus"], "public")
+            self.assertNotIn("publishAt", status)
+            with self.assertRaises(ValueError):
+                action(ident, "publish-now", data)
+            send.assert_called_once()
+
+    def test_immediate_requires_public_response(self):
+        for status in ({}, {"privacyStatus":"private"}, {"privacyStatus":"unlisted"}):
+            state, warning = youtube.release_status({"status":status}, None, immediate=True)
+            self.assertEqual(state, "UPLOAD_UNVERIFIED")
+            self.assertTrue(warning)
 
     def test_mixed_audience_slots(self):
         from datetime import datetime

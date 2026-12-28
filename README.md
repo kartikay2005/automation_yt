@@ -30,7 +30,13 @@ From the repository root run
 .\.venv\Scripts\python.exe -m video_worker.phase3
 ```
 
-Open [the studio](http://127.0.0.1:8766/dashboard/). Stop any existing server on port 8766 first. Use `--port` to choose another port. The studio shares the Phase 2 API and database. It provides queue filtering, video and thumbnail previews, script and source inspection, quality reports, review decisions, scheduling authorization, private upload controls, research and usage views.
+Open [the studio](http://127.0.0.1:8766/dashboard/). Stop any existing server on port 8766 first. Use `--port` to choose another port. The studio shares the Phase 2 API and database. Review the video, script, sources, thumbnail and metadata before confirming a release.
+
+- **Approve & schedule** uploads privately and requests public release at the displayed IST time.
+- **Publish now** requests public visibility immediately. YouTube processing can take time.
+- **Reject** records the reason, cancels the review and preserves the local files.
+
+Both publishing options require confirmation for each video. If visibility is unverified, inspect the existing upload in YouTube Studio before taking further action.
 
 If `WORKER_TOKEN` is configured, enter it using API access. It stays in page memory and is cleared on reload. The server binds to loopback and checks browser origins. Keep it local. Remote deployment requires authentication, authorization and TLS. Processing and publishing actions can invoke external providers and require the same authorization as the CLI. No action runs automatically when the page opens.
 

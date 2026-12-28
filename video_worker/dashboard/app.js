@@ -150,7 +150,7 @@ function renderDetail() {
   fact(facts, "Audience", j.audience || "Global English");
   if (j.stage) fact(facts, "Last production stage", label(j.stage));
   fact(facts, "Duration", j.duration ? Number(j.duration).toFixed(1) + " seconds" : "Awaiting render");
-  if (publishingEnabled || j.publish_at) fact(facts, j.status === "SCHEDULED" ? "Scheduled release" : "Proposed release", ist(j.publish_at));
+  if (j.publish_at) fact(facts, j.status === "SCHEDULED" ? "Scheduled release" : "Proposed release", ist(j.publish_at));
   if (j.hashtags) fact(facts, "Tags", j.hashtags);
   if (j.error) fact(facts, "Last error", j.error);
   if (j.cancel_requested && running(j))
@@ -240,35 +240,34 @@ function renderDetail() {
             authorize_upload:true, authorize_publication:true}));
       } catch (e) { notice(e.message, true); }
     }));
-    actions.append(button(j.status === "APPROVED" ? "Renew review" : "Approve review only", publishingEnabled ? "secondary" : "primary", () =>
-      confirmAction("Confirm human review", "Confirm you watched the video and checked the script, sources, thumbnail and metadata.",
-        "Approve", () => act("approve", {reviewed:true}))));
-    if (publishingEnabled) actions.append(button("Set schedule", "secondary", () => scheduleDialog(j)));
-  }
-  if (publishingEnabled && j.status === "APPROVED") {
-    actions.append(button("Private upload", "secondary", () => confirmAction("Upload privately",
-      "This sends the approved video to YouTube as private. Confirm only if you authorize this upload.",
-      "Authorize upload", () => act("upload", {authorize_upload:true, private_test:true}))));
-    if (j.publish_at) actions.append(button("Authorize schedule", "secondary", () =>
-      confirmAction("Authorize public scheduling", "Authorize publication at " + ist(j.publish_at) +
-        ". This authorizes uploading this video for public release at that time.", "Authorize schedule",
-        () => act("authorize-schedule", {authorize_publication:true, time:j.publish_at}))));
+    if (publishingEnabled) actions.append(button("Publish now", "secondary", async () => {
+      try {
+        const preview = await request("/jobs/" + j.id + "/preview-now", {});
+        if (state.selected !== j.id) return;
+        confirmAction("Publish publicly now?",
+          "I watched " + (preview.title || j.topic) + " and checked the script, sources, thumbnail and metadata. " +
+          "Upload to YouTube now and make the video public as soon as it processes. This replaces any proposed time.",
+          "Publish now", () => act("publish-now", {...preview, reviewed:true, publish_now:true,
+            authorize_upload:true, authorize_publication:true}));
+      } catch (e) { notice(e.message, true); }
+    }));
+    else actions.append(el("p", "YouTube publishing is disabled in this studio.", "subtle"));
   }
   if (publishingEnabled && j.upload_pending) {
     actions.append(button("Inspect upload", "secondary", () => runAction(j.id, "reconcile", {})));
     actions.append(button("Resume upload", "secondary", () => confirmAction("Resume upload",
-      "Resume sending this reviewed video to its existing YouTube upload session?",
+      "Resume the existing upload with its original visibility? A public upload may go live immediately.",
       "Authorize resume", () => act("reconcile", {authorize_resume:true}))));
   }
   if (!j.upload_pending && ["FAILED", "QUOTA_EXHAUSTED"].includes(j.status))
     actions.append(button("Retry", "secondary", () => act("retry", {})));
-  if (j.status === "READY_FOR_REVIEW") actions.append(button("Reject", "secondary", () => {
+  if (["READY_FOR_REVIEW", "APPROVED"].includes(j.status)) actions.append(button("Reject", "secondary", () => {
     const content = el("div");
     const reason = field(content, "Reason for rejection", "textarea");
     reason.required = true;
     modal("Reject story", content, "Reject", () => act("reject", {reason:reason.value.trim()}));
   }));
-  if (["PENDING", "READY_FOR_REVIEW", "APPROVED"].includes(j.status))
+  if (j.status === "PENDING")
     actions.append(button("Cancel story", "small", () => confirmAction("Cancel story",
       "Cancel this queue item?", "Cancel story", () => act("cancel", {}))));
   if (running(j) && !j.cancel_requested)
@@ -280,10 +279,12 @@ async function runAction(id, name, data) {
   if (state.busy) return;
   state.busy = true;
   try {
-    if (name === "approve-schedule") notice("Checking the video and uploading to YouTube. Keep the laptop awake.");
+    const releasing = name === "approve-schedule" || name === "publish-now";
+    if (releasing) notice("Checking the video and uploading to YouTube. Keep the laptop awake.");
     const result = await request("/jobs/" + id + "/" + name, data);
-    if (name === "approve-schedule") {
-      if (result.status === "SCHEDULED") notice("YouTube confirmed public release on " + ist(result.publish_at));
+    if (releasing) {
+      if (result.status === "PUBLISHED") notice("YouTube confirmed public visibility. Processing may take a few minutes.");
+      else if (result.status === "SCHEDULED") notice("YouTube confirmed public release on " + ist(result.publish_at));
       else notice(result.error || "Check the upload in YouTube Studio.", true);
     } else notice(name === "reconcile" && !result.complete ?
       "Upload session has received " + result.received_bytes + " bytes." : "Action completed.");
@@ -312,14 +313,6 @@ function field(parent, title, type, value = "") {
   input.value = value;
   label.append(input); parent.append(label);
   return input;
-}
-function scheduleDialog(j) {
-  const content = el("div");
-  const time = field(content, "Publication time (IST)", "datetime-local");
-  time.required = true;
-  content.append(el("p", "Setting a time clears any previous publication authorization.", "subtle"));
-  modal("Set schedule", content, "Save time", () =>
-    runAction(j.id, "schedule", {time:time.value + ":00+05:30"}));
 }
 function addDialog(topic = "", category = "history") {
   const content = el("div");

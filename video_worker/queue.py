@@ -16,7 +16,7 @@ STATES = {
     "VALIDATING": {"READY_FOR_REVIEW", "FAILED", "CANCELLED"},
     "READY_FOR_REVIEW": {"APPROVED", "CANCELLED"},
     "APPROVED": {"UPLOADING", "CANCELLED"},
-    "UPLOADING": {"SCHEDULED", "PRIVATE_UPLOADED", "UPLOAD_UNVERIFIED", "FAILED", "QUOTA_EXHAUSTED"},
+    "UPLOADING": {"SCHEDULED", "PUBLISHED", "PRIVATE_UPLOADED", "UPLOAD_UNVERIFIED", "FAILED", "QUOTA_EXHAUSTED"},
     "UPLOAD_UNVERIFIED": set(),
     "PRIVATE_UPLOADED": {"SCHEDULED", "PUBLISHED"},
     "SCHEDULED": {"PUBLISHED", "FAILED"},
@@ -250,17 +250,21 @@ class Store:
                 raise ValueError("The schedule changed. Refresh and confirm the new time.")
             db.execute("INSERT OR REPLACE INTO publish_permissions VALUES(?,?,?)", (ident, "scheduled", now()))
 
-    def begin_upload(self, ident, private, expected_schedule):
+    def begin_upload(self, ident, private, expected_schedule, *, immediate=False):
         with self.db() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT status,approved,youtube_id,upload_session,publish_at FROM content WHERE id=?", (ident,)).fetchone()
             if not row or row[0] != 'APPROVED' or not row[1] or row[2] or row[3]:
                 raise ValueError("Upload requires an approved video without an existing upload")
-            if not private:
+            if immediate:
+                if private or row[4] or expected_schedule:
+                    raise ValueError("Immediate publication requires an unscheduled video")
+            elif not private:
                 permission = db.execute("SELECT mode FROM publish_permissions WHERE content_id=?", (ident,)).fetchone()
                 if not permission or permission[0] != 'scheduled' or row[4] != expected_schedule or not row[4] or datetime.fromisoformat(row[4]) <= datetime.now(timezone.utc):
                     raise ValueError("Explicit authorization for the current future schedule is required")
-            db.execute("INSERT OR REPLACE INTO publish_permissions VALUES(?,?,?)", (ident, "private" if private else "scheduled", now()))
+            mode = "immediate" if immediate else ("private" if private else "scheduled")
+            db.execute("INSERT OR REPLACE INTO publish_permissions VALUES(?,?,?)", (ident, mode, now()))
             db.execute("UPDATE content SET status='UPLOADING',updated=? WHERE id=?", (now(), ident))
             self.event(db, ident, "UPLOADING")
 

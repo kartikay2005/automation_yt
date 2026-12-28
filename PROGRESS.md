@@ -1,5 +1,9 @@
 # Progress
 
+## 29 December 2026 — Simplified review actions
+
+Deployed Approve & schedule, Publish now and Reject. Removed the separate approval, private upload and manual scheduling controls from the dashboard. All 87 local tests passed, including mocked public visibility, duplicate prevention and confirmation checks. JavaScript syntax passed. Verified both previews on the restarted studio with the review unchanged. No new upload.
+
 ## 29 December 2026 — First public Short
 
 With explicit confirmation, published the existing Apollo 11 Kore upload in YouTube Studio on Kartikayy Taunk. Studio and the live API confirmed public visibility. The local report now updates private uploads released in Studio. Six setup and 21 Phase 2 tests passed. No duplicate upload or other visibility change.
