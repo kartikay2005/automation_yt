@@ -271,7 +271,8 @@ class Store:
             if count >= min(3, daily_limit):
                 return None
             row = db.execute("""SELECT id FROM content WHERE status='PENDING'
-                             AND (?=0 OR brief IS NULL OR json_type(brief, '$.facts') IS NULL)
+                             AND (?=0 OR brief IS NULL OR (json_type(brief, '$.facts') IS NULL
+                                  AND json_type(brief, '$.required_voice') IS NULL))
                              ORDER BY created LIMIT 1""", (int(offline),)).fetchone()
             if not row:
                 return None

@@ -2,6 +2,7 @@ param(
     [ValidateSet("Generate","Research","Report","Maintain","Preflight","Publish")]
     [string]$Mode="Preflight",
     [switch]$Offline,
+    [switch]$AutoNews,
     [string]$ResultFile
 )
 $ErrorActionPreference = "Stop"
@@ -11,6 +12,8 @@ $Python = Join-Path $Root ".venv\Scripts\python.exe"
 $Code = 1
 try {
     if ($Offline -and $Mode -in @("Research","Publish")) { throw "Online mode requested" }
+    if ($AutoNews -and $Mode -ne "Research") { throw "AutoNews requires Research" }
+    if ($AutoNews) { $env:WORLD_IN_CONTEXT_AUTO_NEWS = "1" }
     if ($Offline) { $env:VOICE_PROVIDER = "windows" }
     if ($Mode -eq "Preflight") {
         $Lines = & $Python -m video_worker.phase4 --production-only --run-tests --smoke --json

@@ -17,6 +17,12 @@ ASSETS = {"/": ("index.html", "text/html; charset=utf-8"),
 
 
 class DashboardAPI(API):
+    def log_message(self, fmt, *args):
+        # The logon task runs under pythonw without a console or stderr.
+        import sys
+        if sys.stderr is not None:
+            super().log_message(fmt, *args)
+
     def local_request(self):
         host = self.headers.get("Host", "")
         try:

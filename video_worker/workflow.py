@@ -5,7 +5,7 @@ import os
 import sys
 
 from . import app, backlog, news, planning, production, research, sources
-from .queue import default_store
+from .queue import default_store, now
 from .summary import daily_summary
 
 
@@ -13,10 +13,14 @@ def discover(store):
     prefs = planning.settings(store)
     if prefs["paused"] or "news" not in prefs["niches"]:
         return {"status": "paused" if prefs["paused"] else "news_disabled"}
-    leads = news.discover()["leads"]
+    leads = news.discover(limit=30)["leads"]
     added = backlog.add_leads(store, leads)
     if (prefs["mode"] == "autonomous" and os.getenv("WORLD_IN_CONTEXT_AUTO_NEWS") == "1"
             and os.getenv("VOICE_PROVIDER", "").lower() != "windows"):
+        # Both Gemini models share one ledger. Finish queued work before
+        # reserving two requests for another draft. RSS discovery still runs.
+        if any(row["status"] == "PENDING" for row in store.list()):
+            return {"status": "research_required", "reason": "pending_production", "discovered": len(added)}
         from .crosscheck import prepare
         with production.exclusive(app.ROOT / "research.lock"):
             result = prepare(store, leads)
@@ -29,6 +33,27 @@ def discover(store):
                 count = len(sources.collect(store, lead["id"]))
                 break
     return {"status": "research_required", "discovered": len(added), "candidates": count}
+
+
+def narration_deferred(store, cfg):
+    """Avoid claiming a script when shared text usage leaves no TTS capacity."""
+    if os.getenv("VOICE_PROVIDER", "gemini").lower() != "gemini":
+        return False
+    model = os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-lite-tts")
+    limits = cfg["providers"]["gemini"][model]
+    pending = next((r for r in store.list() if r["status"] == "PENDING"), None)
+    if not pending or (app.ROOT / pending["id"] / "narration.wav").is_file():
+        return False
+    scenes = json.loads(pending["brief"] or "{}").get("scenes") or []
+    chars = len(" ".join(s["narration"] for s in scenes))
+    usage = [r for r in store.usage() if r["provider"] == "gemini"]
+    stamp = now()
+    for period, prefix in (("day", stamp[:10]), ("month", stamp[:7])):
+        rows = [r for r in usage if r["day"].startswith(prefix)]
+        if (sum(r["requests"] for r in rows) >= limits[period+"_requests"]
+                or sum(r["characters"] for r in rows) + max(chars, 1) > limits[period+"_characters"]):
+            return True
+    return False
 
 
 def generate(store):
@@ -49,6 +74,9 @@ def generate(store):
         for _ in range(remaining):
             if planning.settings(store)["mode"] == "manual":
                 result["status"] = "manual"
+                break
+            if narration_deferred(store, cfg):
+                result.update(status="pending", reason="narration_budget")
                 break
             row = production.process_locked(store)
             if row is None:

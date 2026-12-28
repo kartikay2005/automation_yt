@@ -1,5 +1,10 @@
 # Technical decisions
 
+- Use limited interactive Windows tasks for draft production, including on battery. Never activate publishing as part of draft setup. Save shared Gemini capacity for queued narration before attempting a new AI news draft. Defer production when the existing ledger cannot accommodate narration.
+
+- Default to Gemini Kore for the channel. Disable automatic voice substitution unless explicitly requested. Keep replacement cuts separate and include the provider sidecar in new review manifests. Retain the Windows speech option for explicit offline previews.
+- Use the existing two-call news budget for a current question, historical context, change and answer. Prefer two recent publishers. A shared term is only a discovery signal. Keep the article excerpt limit and human review requirement.
+
 - Build the UiPath Windows package from a copy of Main.xaml and project.json in ignored output storage. Keep the Studio CLI target local. Check the robot exit code and require a fresh workflow result. File detection, compatibility checks and native execution are separate signals.
 - Use Automation Anywhere Community Edition for attended runs. A separate Windows task can invoke the same worker for daily production after acceptance. Do not rely on unattended Community Edition licensing.
 - Use loopback OAuth with state and PKCE for YouTube. The Windows setup helper confirms the channel locally, then saves the client and refresh token together in Credential Manager. Recheck that channel before any upload or reconciliation. Older connections need reconfirmation before transferring videos. Setup leaves the global publishing switch unchanged.

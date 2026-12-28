@@ -29,6 +29,7 @@ from .stories import built_in_story
 
 
 ROOT = Path(os.getenv("VIDEO_OUTPUT_DIR", "output")).resolve()
+CHANNEL_VOICE = "Kore"
 JOBS = {}
 LOCK = threading.Lock()
 SETTINGS = {"bedroom", "kitchen", "street", "office", "park", "classroom", "cafe"}
@@ -113,6 +114,10 @@ def make_voice(script, path, seconds, demo=False):
             wav.writeframes(b"\0\0" * (16000 * max(1, seconds - 1)))
         return
     provider = os.getenv("VOICE_PROVIDER", "gemini").lower()
+    voice = os.getenv("GEMINI_TTS_VOICE", CHANNEL_VOICE)
+    required = script.get("required_voice")
+    if required and (provider != "gemini" or voice != required):
+        raise ValueError("This revision requires its specified Gemini voice")
     if provider == "windows":
         # Text stays on stdin. Never interpolate story data into PowerShell code.
         script_path = Path(__file__).with_name("speak.ps1")
@@ -132,7 +137,7 @@ def make_voice(script, path, seconds, demo=False):
         if getattr(budget.context, "enabled", False):
             from .queue import default_store
             default_store().provider_failure(provider, str(primary_error))
-        if provider == "speechify" or os.getenv("VOICE_FALLBACK_PROVIDER", "speechify").lower() != "speechify":
+        if required or provider == "speechify" or os.getenv("VOICE_FALLBACK_PROVIDER", "").lower() != "speechify":
             raise
         if not get_secret("SPEECHIFY_API_KEY"):
             raise
@@ -144,7 +149,10 @@ def make_voice(script, path, seconds, demo=False):
                 default_store().provider_failure("speechify", str(fallback_error))
             raise RuntimeError(f"{provider} voice failed ({primary_error}); Speechify fallback failed ({fallback_error})") from fallback_error
         used = "speechify"
-    path.with_suffix(".provider.json").write_text(json.dumps({"provider": used}), encoding="utf-8")
+    details = {"provider": used}
+    if used == "gemini":
+        details.update(voice=voice, model=os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-lite-tts"))
+    path.with_suffix(".provider.json").write_text(json.dumps(details), encoding="utf-8")
     return used
 
 
@@ -154,7 +162,7 @@ def _make_voice_for_provider(provider, narration, path):
         if not key:
             raise RuntimeError("Set GEMINI_API_KEY")
         model = os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-lite-tts")
-        voice = os.getenv("GEMINI_TTS_VOICE", "Kore")
+        voice = os.getenv("GEMINI_TTS_VOICE", CHANNEL_VOICE)
         if getattr(budget.context, "enabled", False):
             budget.reserve("gemini", model, narration)
         data = json.loads(_post(
@@ -402,6 +410,10 @@ def run_job(job_id, topic, seconds, demo=False, on_render=None, on_stage=None):
         with LOCK:
             JOBS[job_id]["stage"] = "Creating narration"
         if voice_path.is_file():
+            if script.get("required_voice") and not demo:
+                recorded = json.loads(voice_path.with_suffix(".provider.json").read_text(encoding="utf-8"))
+                if recorded.get("provider") != "gemini" or recorded.get("voice") != script["required_voice"]:
+                    raise ValueError("Cached narration does not match the requested voice")
             with wave.open(str(voice_path), "rb") as wav:
                 if wav.getnframes() == 0:
                     raise ValueError("Cached narration is empty")

@@ -33,6 +33,22 @@ class WorkflowTests(unittest.TestCase):
                 frame = app.draw_editorial_frame(scene, .6, i, len(script["scenes"]), script)
                 self.assertEqual(frame.size, (720, 1280))
 
+    def test_offline_skips_kore_editions_without_using_a_slot(self):
+        edition = self.store.add("Voice edition", brief={**editorial_story(FLIGHT), "required_voice": "Kore"})
+        self.assertIsNone(self.store.claim(offline=True))
+        self.assertEqual(planning.remaining(self.store, 3), 3)
+        self.assertEqual(self.store.claim(), edition)
+
+    def test_news_budget_keeps_narration_pending_for_next_day(self):
+        script = editorial_story(FLIGHT)
+        ident = self.store.add("Waiting for narration", brief=script)
+        model = "gemini-3.5-flash-lite"
+        self.store.quota("gemini", model, 5999, production.config()["providers"]["gemini"][model])
+        with patch.object(production, "process_locked", side_effect=AssertionError("claim")):
+            self.assertEqual(workflow.generate(self.store)["reason"], "narration_budget")
+        self.assertEqual(self.store.get(ident)["status"], "PENDING")
+        self.assertEqual(planning.remaining(self.store, 3), 3)
+
     def test_batch_respects_remaining_claims_and_stops_at_review(self):
         def fake_render(store):
             ident = store.claim()
@@ -108,6 +124,31 @@ class WorkflowTests(unittest.TestCase):
         b["published_utc"] = "2020-01-01T12:34:00+00:00"
         self.assertIsNone(crosscheck.match([a], [b]))
 
+    def test_news_prefers_two_fresh_reports_and_needs_one_in_last_day(self):
+        a, b = self.feeds()
+        old = (datetime.now(timezone.utc) - timedelta(hours=30)).isoformat()
+        earlier = {**b, "published_utc": old}
+        recent = {**b, "title": "Historic national railway bridge opens to commuters"}
+        self.assertEqual(crosscheck.match([a], [earlier, recent])[2], recent)
+        self.assertIsNone(crosscheck.match([{**a, "published_utc": old}], [earlier]))
+        self.assertIsNotNone(crosscheck.match([a], [earlier]))
+
+    def test_related_headline_forms_only_count_once(self):
+        a, b = self.feeds()
+        a["title"] = "Island holds presidential election"
+        b["title"] = "Island elects president"
+        self.assertIsNotNone(crosscheck.match([a], [b]))
+        b["title"] = "Island election elects governor"
+        self.assertIsNone(crosscheck.match([a], [b]))
+
+    def test_history_excerpt_preserves_lead_and_bounded_background(self):
+        lead = "The new crossing opened to passengers on Monday."
+        history = "The previous bridge was closed for structural repairs in 1992."
+        sample = crosscheck.excerpt([lead] + ["More reporting. " * 20] * 6 + [history])
+        self.assertTrue(sample.startswith(lead))
+        self.assertTrue(sample.endswith(history))
+        self.assertLessEqual(len(sample), 1650)
+
     def test_automatic_drafting_is_budgeted_checked_and_once_daily(self):
         a, b = self.feeds()
         evidence = ["Historic national railway bridge opens today after ten years",
@@ -125,15 +166,24 @@ class WorkflowTests(unittest.TestCase):
              patch.object(crosscheck, "get_secret", return_value="fixture"), \
              patch.object(crosscheck, "article", side_effect=evidence), \
              patch("video_worker.budget.default_store", return_value=self.store), \
-             patch.object(app, "_post", side_effect=[response(candidate), response({"supported": True})]):
+             patch.object(app, "_post", side_effect=[response(candidate), response(
+                 {"supported": True, "context": True, "payoff": True})]):
             self.assertEqual(workflow.discover(self.store)["status"], "draft_queued")
-            self.assertEqual(workflow.discover(self.store)["status"], "research_limit")
+            self.assertEqual(workflow.discover(self.store)["reason"], "pending_production")
         self.assertEqual(self.store.usage()[0]["requests"], 2)
         self.assertEqual(len(self.store.list()), 1)
         item = self.store.list()[0]
         self.assertEqual(item["status"], "PENDING")
         script = json.loads(item["brief"])
         self.assertTrue(script["source_comparison"]["review_required"])
+        self.assertEqual([s["marker"] for s in script["scenes"]],
+                         ["IN THE NEWS", "THE BACKSTORY", "WHAT CHANGED", "WHY IT MATTERS"])
+        self.assertEqual(script["scenes"][2]["visual"], "compare")
+        for missing in ("context", "payoff"):
+            audit = {"supported": True, "context": True, "payoff": True, missing: False}
+            with patch("video_worker.storyboard.request_json", side_effect=[candidate, audit]):
+                with self.assertRaisesRegex(ValueError, "historical link or answer"):
+                    crosscheck.draft([a, b], evidence, "fixture", "test")
         self.assertNotIn(evidence[0], item["brief"])
         with patch("video_worker.storyboard.request_json", side_effect=[candidate, {"supported": False}]):
             with self.assertRaisesRegex(ValueError, "research"):

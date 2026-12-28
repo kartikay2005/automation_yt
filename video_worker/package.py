@@ -93,6 +93,8 @@ def write_package(folder, script, report, provider, usage=None, metadata=None, n
         temporary.replace(folder / name)
     filenames = (*required, "captions.srt", "subtitles.srt", "sources.json", "storyboard.json",
                  "production.json", "provider-usage.json")
+    if (folder / "narration.provider.json").is_file():
+        filenames += ("narration.provider.json",)
     manifest = {
         "version": 2, "title": script["title"], "sources": script.get("sources", []),
         "description": "Sources:\n" + "\n".join(source["url"] for source in script.get("sources", [])),

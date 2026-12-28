@@ -1,5 +1,27 @@
 # Progress
 
+## Windows draft deployment, 28 December 2026
+
+- Uploaded the approved Apollo 11 Kore revision once. Verified processing, private visibility, correct channel and title, and no publication date through YouTube. Publishing automation remains off.
+- Registered and tested four user-scoped Windows tasks. The review studio returned HTTP 200. Research collected leads and deferred drafting for pending work. Generation observed the daily cap. Report succeeded. Check the first natural morning cycle separately.
+- All 79 local tests passed. Native UiPath Preflight passed independently. The updated Automation Anywhere wrapper passed both checks locally. The historical native run has only a verified Report. Independent review is outstanding.
+
+## Channel narration and editorial direction, 28 December 2026
+
+One budgeted Gemini Kore call produced a separate 43.22-second Apollo 11 cut. Media validation and review package verification passed. Two more voice-specific editions are pending the UTC limit. The original five packages are untouched. Future Gemini narration records voice and model. Offline generation skips voice-specific editions.
+
+Updated news discovery, context selection and draft review. Tested public BBC World and Al Jazeera feed pairing and article extraction live. Saved a private, unapproved Serbia example with dated references. The draft and audit API tests used mocks. All 77 local tests passed. No upload or schedule was activated.
+
+## Device registration follow-up
+
+The operator changed the Chrome site permission after the wizard stalled. Node Manager recorded successful device registration and the Bot Agent service was running. Operator and Control Room confirmed Connected. Created private WorldInContextChecks. All 13 workflow tests and the local Report and Preflight wrapper passed. Configured and launched the attended bot. Operator confirmed success after allowing the device prompt. Fresh Report verified, paired Preflight pending verification. UiPath Robot Report passed again.
+
+## GitHub checkpoint and YouTube setup
+
+After operator confirmation, the saved OAuth connection passed live token refresh and a read-only YouTube channel match. No videos were uploaded or scheduled.
+
+Published source snapshot 47e4ef7 without the old Git history. Offline tests and synthetic media validation passed. The operator reported completing Google Cloud setup with billing off and downloading the Desktop client outside the repository. Six mocked connection tests passed.
+
 ## Paused for GitHub checkpoint
 
 The Automation Anywhere Bot Agent 23.40.30 is installed and running. Enabled the Automation 360 Chrome extension with permission and initiated device registration. The user stopped computer interaction before registration could be confirmed. Google Auth Platform onboarding completed and the Desktop client form was prepared. Client creation and live OAuth remain unverified. The native UiPath Report and Preflight both passed. Resume from the top of HANDOVER.md.

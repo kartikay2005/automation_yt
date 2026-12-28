@@ -35,6 +35,24 @@ class SpeechChunkTest(unittest.TestCase):
             make_voice(script, path, 10)
             self.assertEqual(path.read_bytes(), raw.getvalue())
             self.assertEqual(post.call_count, 1)
+            metadata = json.loads(path.with_suffix(".provider.json").read_text())
+            self.assertEqual(metadata["voice"], post.call_args.args[1]["generation_config"]["speech_config"][0]["voice"])
+
+    def test_channel_voice_never_silently_switches(self):
+        script = {"scenes": [{"narration": "An example."}]}
+        with patch.dict(os.environ, {"GEMINI_API_KEY":"fixture", "SPEECHIFY_API_KEY":"fixture"}, clear=True), patch("video_worker.app._make_voice_for_provider",
+                side_effect=RuntimeError("Unavailable")) as call:
+            for required in (False, True):
+                if required:
+                    self.assertEqual(call.call_count, 1)
+                    script["required_voice"] = "Kore"
+                    os.environ["VOICE_FALLBACK_PROVIDER"] = "speechify"
+                with self.assertRaisesRegex(RuntimeError, "Unavailable"):
+                    make_voice(script, Path("unused.wav"), 10)
+            self.assertEqual([c.args[0] for c in call.call_args_list], ["gemini", "gemini"])
+            os.environ["VOICE_PROVIDER"] = "windows"
+            with self.assertRaisesRegex(ValueError, "specified Gemini"):
+                make_voice(script, Path("unused.wav"), 10)
 
     def test_scene_cuts_use_spoken_pauses(self):
         script = {"scenes": [{"narration": "one two three"}] * 3}

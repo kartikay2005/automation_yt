@@ -14,6 +14,10 @@ from video_worker.queue import Store
 
 
 class DashboardTests(unittest.TestCase):
+    def test_logon_worker_without_console(self):
+        with patch("sys.stderr", None), urlopen(self.base + "/dashboard/") as response:
+            self.assertEqual(response.status, 200)
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.store = Store(Path(self.tmp.name) / "test.db")

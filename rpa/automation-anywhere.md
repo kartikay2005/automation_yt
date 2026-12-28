@@ -1,6 +1,20 @@
 # Automation Anywhere on Windows
 
-Use the same checkout and Windows account as the Python worker. The checked-in [Python adapter](automation_anywhere.py) is executable code for a Task Bot. A native bot still needs to be created in the target Control Room and run on a registered device.
+Use the same checkout and Windows account as the Python worker.
+
+## Attended acceptance check
+
+Use the private WorldInContextChecks Task Bot on the registered Windows device. Its Application → Open program/file action runs Windows PowerShell (powershell.exe) in D:\coding\automation with these arguments.
+
+~~~text
+-NoProfile -NonInteractive -File "D:\coding\automation\rpa\Test-AutomationAnywhere.ps1"
+~~~
+
+The launch action can finish before the script. The [check script](Test-AutomationAnywhere.ps1) runs Report and then Preflight. It never requests an upload or a production render. Check for two fresh reports under output/rpa with the same aa- prefix and run ID. Require reported status, no failed checks and PASS for database, local tests and production smoke. Inspect remaining manual items separately. Match the time to the successful Control Room activity before recording native evidence. Launching PowerShell directly only tests the local handoff.
+
+## General workflow adapter
+
+The [Python adapter](automation_anywhere.py) supports additional modes for a separate Task Bot.
 
 1. Create a Task Bot with an input string mode defaulting to Preflight and an output string report.
 2. In Python Script, open the local file D:\coding\automation\rpa\automation_anywhere.py as a script session. For hosts that copy the file or omit __file__, set the runner environment variable WORLD_IN_CONTEXT_ROOT to D:\coding\automation.

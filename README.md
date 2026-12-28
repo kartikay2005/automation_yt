@@ -13,10 +13,12 @@ Both bots and Windows Task Scheduler call the same synchronous runner. From the 
 ~~~powershell
 .\rpa\Invoke-Workflow.ps1 -Mode Preflight
 .\rpa\Invoke-Workflow.ps1 -Mode Report
-.\rpa\Invoke-Workflow.ps1 -Mode Generate -Offline
+.\rpa\Invoke-Workflow.ps1 -Mode Generate
 ~~~
 
-Preflight runs the local tests and a disposable synthetic render. Report is local. Generate with -Offline narrates complete scripts using installed Windows English speech, skips scripts requiring Gemini, and never approves or uploads. Existing cached narration is preserved. Without -Offline the original Gemini voice and optional Speechify fallback apply. Check free-tier access and usage rights before using external providers or publishing.
+Preflight runs the local tests and a disposable synthetic render. Report is local. Generate uses budgeted Gemini Kore for channel narration by default. Check free-tier access and usage rights before running Generate. Scripts with `required_voice` set to `Kore` require that voice and are skipped in offline mode. Use `-Offline` only for Windows speech previews. Speechify fallback requires explicit `VOICE_FALLBACK_PROVIDER=speechify` and is unavailable for voice-specific editions. Existing cached narration is preserved.
+
+The editorial renderer draws locally with a navy and cream base, gold history accents and teal news accents. New Gemini packages include the model and voice in the checked narration sidecar. A replacement edition has its own review and never inherits upload permission.
 
 The worker serializes batches, counts claims against the UTC daily limit and stops on a failure or cancellation. Manual mode skips bot generation. Assisted mode processes selected jobs. Autonomous mode can also refill. Pausing prevents the next claim. The bot gets JSON counts, never the complete job record. A zero exit can mean no eligible work. Inspect status and invalid_submissions. Exit 1 requires investigation.
 
@@ -76,6 +78,8 @@ Use `phase2 add path-to-brief.json` with an object containing `topic`, `category
 
 Research mode saves BBC World leads for review. With WIKIMEDIA_USER_AGENT set it also looks for candidate links for one new lead. To enable two-publisher drafting after checking provider eligibility, set WORLD_IN_CONTEXT_AUTO_NEWS=1 for the Research process in autonomous mode with news selected. This sends public article excerpts to the allowlisted Gemini model. Leave it unset to avoid AI calls in Research.
 
+Automated explainers favor pairs from the past 24 hours. One source can be up to 48 hours old. Shared headline terms identify candidates, without measuring social popularity. The draft opens with a current question, rewinds to a documented event, compares past and present and gives a concrete answer. The second pass must confirm evidence, historical relevance and the answer. Check for new developments before release.
+
 The worker compares recent BBC World and Al Jazeera leads, reads only allowed publisher pages and checks for overlapping subject matter. It attempts at most one pair per UTC day, uses up to two budgeted Gemini calls and requires exact supporting excerpts per scene and a second model pass. The two passes use the same model. They cannot establish accuracy, publisher independence or editorial approval. Unmatched or unsupported stories stay in research. A draft can enter the production queue and still requires a human to verify every claim, source and date. News source checks expire after seven days.
 
 New packages include sources.json with references, subtitles.srt with the complete narration and captions.srt with on-screen summaries. Both timings are approximate. The manifest covers all package files. Retain older packages unchanged.
@@ -99,7 +103,7 @@ An approved video can be uploaded privately with `action CONTENT_ID upload --dat
 
 Use the [UiPath project](rpa/uipath.md) and [Automation Anywhere adapter](rpa/automation-anywhere.md). Both use the project virtual environment and the shared SQLite queue. One possible division is UiPath for Research and Automation Anywhere for Generate and Report. Use one scheduler per mode.
 
-After acceptance, preview the Windows fallback with `./rpa/Install-Schedule.ps1 -Offline -WhatIf`. Omit -WhatIf only to register. The worker starts at logon. Generate runs daily at the configured IST hour, Report two hours later. Online installations can opt into -Research one hour before generation and -Publish at the configured publishing hour. Publish requires the YouTube opt-in in both installer and task environments. Offline excludes those two switches. Registration updates selected tasks only. Use -Remove to remove this project's tasks before changing modes. The computer must be awake and the Windows account available for local production.
+Preview the signed-in Windows draft schedule with `./rpa/Install-Schedule.ps1 -Research -AutoNews -WhatIf`. The AutoNews option enables the two-source check for scheduled research. Pending jobs take priority over new AI drafts. The schedule can run on battery. Omit -WhatIf only to register. The worker starts at logon. Generate runs daily at the configured IST hour, Report two hours later. Online installations can opt into -Research one hour before generation and -Publish at the configured publishing hour. Publish requires the YouTube opt-in in both installer and task environments. Offline excludes those two switches. Registration updates selected tasks only. Use -Remove to remove this project's tasks before changing modes. The computer must be awake and the Windows account available for local production.
 
 ## Verification
 
@@ -107,7 +111,7 @@ After acceptance, preview the Windows fallback with `./rpa/Install-Schedule.ps1 
 .\.venv\Scripts\python.exe -m unittest discover -s tests -q
 ```
 
-The existing video regression tests and queue tests run locally. A real Berlin Wall production job was rendered with Gemini and passed FFmpeg validation. The first historical job reused an existing video and audio. YouTube OAuth, a private upload, native UiPath and Automation Anywhere execution remain unverified because the required authorization and installations are unavailable. No videos have been uploaded.
+The existing video regression tests and queue tests run locally. A real Berlin Wall production job was rendered with Gemini and passed FFmpeg validation. The first historical job reused an existing video and audio. Local installation and live verification status are tracked separately in HANDOVER.md.
 
 ## Phase 3 interface
 

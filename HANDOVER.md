@@ -1,6 +1,26 @@
 # Latest handover
 
-## Resume here first — 28 December 2026
+## Current checkpoint
+
+28 December 2026, local deployment. This section supersedes the historical notes below. The user authorized morning drafts and one private upload of the reviewed Apollo 11 Kore revision. The upload completed and the YouTube API confirmed processed, private, correct channel and title, no publish date. Do not repeat it. No other uploads or public schedules are authorized.
+
+Windows Task Scheduler is active under the signed-in user with limited privileges. The logon studio is running on port 8766. Research at 08:00 IST, Generate at 09:00 and Report at 11:00 each exited zero on manual task start. The first timed cycle is due 29 December. Check output/rpa/scheduled-*.json and Task Scheduler history then. Research can draft with free Gemini when there is no queued work. Telegram and UN Kore editions are next. The daily cap stopped the deployment test from rendering another video. No Publish task exists. Avoid duplicate triggers.
+
+Native UiPath Report and Preflight passed. Automation Anywhere Control Room success and fresh Report were confirmed earlier, but its paired native Preflight is still unverified. The wrapper now writes individual stage markers. Match both new files to an attended run before claiming native acceptance. Independent review is still open. No cloud scheduler or external hosting is required for local drafts.
+
+## Earlier voice and integration notes
+
+28 December 2026, voice and editorial direction. The original five cuts remain intact. Apollo 11 has a separate verified Kore edition ready for human review. The telegram and UN Kore editions are queued. The UTC production cap is reached. At the next eligible run use normal Generate with free Gemini access, no Offline switch or provider override. Do not queue duplicates or upload either edition without explicit permission. No recurring task is active.
+
+News explainers now require a historical connection and an answer to the opening question. A manual Serbia draft under ignored output/research/serbia-2026-12-28 awaits review and a fresh source check. It is outside the automatic inbox. The live feed comparison passed, the model audit was mocked. Automation Anywhere still has only a fresh Report file. The waiting UiPath Preflight command timed out before starting because the paired AA Preflight file did not arrive. Previous UiPath native passes remain valid for that earlier run.
+
+After the Chrome site permission change, Node Manager recorded successful device registration. The service was running. Control Room confirmed one Connected local default Windows device. Private Task Bot WorldInContextChecks saved with a single Application action invoking Test-AutomationAnywhere.ps1. Operator allowed the device prompt and reported Control Room success. Fresh Report passed at 16:05 IST. Verify its paired Preflight separately before recording full acceptance. UiPath native Report passed again. Avoid reinstalling or registering again.
+
+Live YouTube connection verified. The saved Windows credential refreshed successfully and a read-only channels.list request matched the confirmed channel. No upload or scheduling test was performed. Next verify the attended Report and Preflight.
+
+The source snapshot 47e4ef7 was pushed to origin/main. Keep original-main and local-checkpoint local. The operator completed the Google Cloud setup described below, including the Desktop client, test user, both scopes and JSON download outside the checkout. Do not create another client. No upload or schedule is authorized. The remaining video reviews and acceptance checks are open.
+
+## Historical checkpoint — 28 December 2026
 
 Open D:\coding\automation on the same Windows PC and follow AGENTS.md. The sections below are historical. This checkpoint supersedes earlier installation and license blockers. The user requested a pause and GitHub checkpoint. Resume browser work only on a new request. Recheck live state before making changes.
 
