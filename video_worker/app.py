@@ -4,6 +4,7 @@ import contextlib
 import base64
 import bisect
 import io
+import hashlib
 import json
 import math
 import os
@@ -104,6 +105,11 @@ def _speech_chunks(text, limit=190):
     return chunks
 
 
+def speech_key(script):
+    spoken = " ".join(scene["narration"] for scene in script["scenes"])
+    return hashlib.sha256(spoken.encode("utf-8")).hexdigest()
+
+
 def make_voice(script, path, seconds, demo=False):
     narration = " ".join(scene["narration"] for scene in script["scenes"])
     if demo:
@@ -121,7 +127,7 @@ def make_voice(script, path, seconds, demo=False):
             from .queue import default_store
             default_store().provider_failure("gemini", str(error))
         raise
-    details = {"provider": "gemini", "voice": CHANNEL_VOICE,
+    details = {"provider": "gemini", "voice": CHANNEL_VOICE, "speech_sha256": speech_key(script),
                "model": os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-lite-tts")}
     path.with_suffix(".provider.json").write_text(json.dumps(details), encoding="utf-8")
     return "gemini"
@@ -134,11 +140,14 @@ def require_kore(script=None):
         raise ValueError("Channel narration requires the specified Gemini Kore voice. Other voices are disabled.")
 
 
-def check_kore_cache(path):
+def check_kore_cache(path, script=None):
     sidecar = path.with_suffix(".provider.json")
     recorded = json.loads(sidecar.read_text(encoding="utf-8")) if sidecar.is_file() else {}
     if recorded.get("provider") != "gemini" or recorded.get("voice") != CHANNEL_VOICE:
         raise ValueError("Cached narration has no verified Gemini Kore voice. Create a fresh revision.")
+    if script is not None and (recorded.get("speech_sha256") != speech_key(script)
+            or recorded.get("model") != os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-lite-tts")):
+        raise ValueError("Cached narration cannot be matched to this script and model. Use a fresh revision.")
 
 
 def _make_voice_for_provider(provider, narration, path):
@@ -174,7 +183,7 @@ def _make_voice_for_provider(provider, narration, path):
     return
 
 
-def scene_boundaries(script, voice_path):
+def scene_boundaries(script, voice_path, pause_list=None):
     """Use Speechify word marks when present, otherwise nearby spoken pauses."""
     with wave.open(str(voice_path), "rb") as wav:
         rate = wav.getframerate()
@@ -220,6 +229,8 @@ def scene_boundaries(script, voice_path):
             if 0.18 <= length <= 1.5:
                 pauses.append((start + i) * block / (2 * rate))
             start = None
+    if pause_list is not None:
+        pause_list.extend(pauses)
     boundaries = [0.0]
     for target in expected:
         choices = [pause for pause in pauses if boundaries[-1] + 0.35 < pause < duration - 0.35
@@ -227,6 +238,29 @@ def scene_boundaries(script, voice_path):
         boundaries.append(min(choices, key=lambda pause: abs(pause - target)) if choices else
                           max(boundaries[-1] + 0.35, target))
     return [*boundaries, duration]
+
+
+def caption_track(script, voice_path):
+    """Use the same cue boundaries for the MP4 and exported SRT."""
+    from .editorial import phrases
+    pauses = []
+    boundaries = scene_boundaries(script, voice_path, pauses)
+    cues = []
+    for scene, start, end in zip(script["scenes"], boundaries, boundaries[1:]):
+        spans = phrases(scene["narration"])
+        left = start
+        for i, (a, b, text) in enumerate(spans):
+            right = start + b*(end-start)
+            if i+1 < len(spans):
+                # Restrict snapping to a fraction of either adjacent phrase.
+                margin = min(.42, .32*(end-start)*min(b-a, spans[i+1][1]-b))
+                options = [p for p in pauses if abs(p-right) <= margin]
+                right = min(options, key=lambda p: abs(p-right), default=right)
+            else:
+                right = end
+            cues.append((left, right, text))
+            left = right
+    return boundaries, cues
 
 
 @contextlib.contextmanager
@@ -261,18 +295,25 @@ def _render(script, voice_path, output_path, seconds):
         voice_seconds = wav.getnframes() / wav.getframerate()
     # Leave a short payoff hold, without a long silent tail if speech is short.
     duration = max(min(float(seconds), 30.0), voice_seconds + 0.7)
-    fps = 15
+    editorial = script.get("format") == "editorial"
+    fps = 24 if editorial else 15
     ratio = os.getenv("VIDEO_RATIO", "9:16")
     if ratio not in ("9:16", "16:9"):
         raise ValueError("VIDEO_RATIO must be 9:16 or 16:9")
     size = "720x1280" if ratio == "9:16" else "1280x720"
     scenes = script["scenes"]
     count = max(1, round(duration * fps))
-    boundaries = scene_boundaries(script, voice_path)
+    if editorial:
+        boundaries, cues = caption_track(script, voice_path)
+        starts = [cue[0] for cue in cues]
+    else:
+        boundaries = scene_boundaries(script, voice_path)
     command = [str(ffmpeg), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                "-s", size, "-r", str(fps), "-i", "pipe:0", "-i", str(voice_path),
                "-c:v", "libx264", "-preset", "veryfast", "-threads", "4", "-crf", "22",
-               "-pix_fmt", "yuv420p", "-c:a", "aac", "-af", "apad", "-t", str(duration), str(output_path)]
+               "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-ar", "48000",
+               "-af", "loudnorm=I=-16:TP=-1.5:LRA=9,apad" if editorial else "apad",
+               "-movflags", "+faststart", "-t", str(duration), str(output_path)]
     process = subprocess.Popen(command, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
     try:
         for index in range(count):
@@ -282,13 +323,15 @@ def _render(script, voice_path, output_path, seconds):
             scene_position = min(len(scenes) - 1, bisect.bisect_right(boundaries, moment) - 1)
             progress = min(1.0, (moment - boundaries[scene_position]) /
                            max(0.01, boundaries[scene_position + 1] - boundaries[scene_position]))
-            if script.get("format") == "editorial":
+            args = (scenes[scene_position], progress, scene_position + 1, len(scenes), script)
+            if editorial:
                 if ratio != "9:16":
                     raise ValueError("Editorial briefs currently support 9:16 only")
-                artist = draw_editorial_frame
+                cue = cues[bisect.bisect_right(starts, moment)-1][2]
+                frame = draw_editorial_frame(*args, cue=cue)
             else:
                 artist = draw_frame_portrait if ratio == "9:16" else draw_frame
-            frame = artist(scenes[scene_position], progress, scene_position + 1, len(scenes), script)
+                frame = artist(*args)
             process.stdin.write(frame.tobytes())
     except Exception:
         process.stdin.close()
@@ -316,6 +359,12 @@ def run_job(job_id, topic, seconds, demo=False, on_render=None, on_stage=None):
             JOBS[job_id]["stage"] = "Writing story"
         script = json.loads(script_path.read_text(encoding="utf-8")) if script_path.is_file() else make_script(topic, seconds, demo)
         validate_script(script)
+        review = {}
+        if script.get("format") == "editorial":
+            from .quality import preview
+            if os.getenv("VIDEO_RATIO", "9:16") != "9:16":
+                raise ValueError("Editorial briefs currently support 9:16 only")
+            review = preview(script, folder)
         if not script_path.is_file():
             temporary_script = folder / "script.json.tmp"
             temporary_script.write_text(json.dumps(script, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -330,7 +379,7 @@ def run_job(job_id, topic, seconds, demo=False, on_render=None, on_stage=None):
         reuse_audio = voice_path.is_file()
         if reuse_audio:
             if not demo:
-                check_kore_cache(voice_path)
+                check_kore_cache(voice_path, script)
             with wave.open(str(voice_path), "rb") as wav:
                 if wav.getnframes() == 0:
                     raise ValueError("Cached narration is empty")
@@ -357,14 +406,14 @@ def run_job(job_id, topic, seconds, demo=False, on_render=None, on_stage=None):
             on_stage("RENDERING")
         with LOCK:
             JOBS[job_id]["stage"] = "Rendering video"
-        if not reuse_audio or not video_path.is_file() or video_path.stat().st_size < 1000:
+        if script.get("format") == "editorial" or not reuse_audio or not video_path.is_file() or video_path.stat().st_size < 1000:
             temporary_video = folder / "video.part.mp4"
             render(script, voice_path, temporary_video, seconds)
             temporary_video.replace(video_path)
         provider_path = voice_path.with_suffix(".provider.json")
         voice_provider = json.loads(provider_path.read_text(encoding="utf-8")).get("provider") if provider_path.is_file() else "cached"
         result = {"status": "ready", "stage": "Complete", "script_path": str(script_path), "video_path": str(video_path),
-                  "voice_provider": voice_provider,
+                  "voice_provider": voice_provider, "editorial_checks": review,
                   "script_url": f"/jobs/{job_id}/script", "video_url": f"/jobs/{job_id}/video"}
     except Exception as error:
         result = {"status": "failed", "stage": "Failed", "error": str(error)}

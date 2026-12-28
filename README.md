@@ -2,6 +2,17 @@
 
 The existing video renderer remains in `video_worker/app.py`, with editorial graphics in `editorial.py`. Phase 2 adds a SQLite queue, validation, provider budgets, a YouTube adapter, and local automation commands. Phase 3 adds a local review studio.
 
+## Local video quality tools
+
+Use **Scene preview** on a pending full brief to inspect the layout without claiming a render or calling a provider. Future editorial packages also include the stills and a quality report with opening length and editorial notes. Preview frames use estimated positions. Check actual timing and all facts before publication.
+
+From the repository root, use the virtual environment Python with either command.
+
+- `python -m video_worker.preview --brief path-to-checked-inbox.json` creates a contact sheet for a complete script before submission.
+- `python -m video_worker.preview --job JOB_ID` renders an isolated visual revision using the original script and audio from a verified Gemini Kore package. This requires the voice metadata in the manifest. No entry is added to the publication queue. Review the local MP4 under `output/quality-preview`. Neither command makes external requests.
+
+The renderer uses 24 fps, short spoken captions and local loudness normalization for editorial Shorts. A suspected mismatch between cached narration and spoken copy stops production. A failed layout check consumes no narration request but a claimed job still counts toward the daily render cap. For lowest cost, run the standalone preview before submitting a script. The automated news worker checks shared request capacity before pursuing a two-call draft and audit. Long prompts can still delay narration to another UTC day.
+
 ## Start here
 
 Open the [Shorts quality guide](SHORTS_GUIDE.html) locally in a browser for a four-week production plan, a worked script, an offline Gemini budget calculator and a printable review checklist.
@@ -48,7 +59,7 @@ Run `python -m video_worker.phase4 --run-tests` from the repository root using t
 
 ## Phase 2B production controls
 
-The studio's Production settings control the automation mode, preferred niches, daily limit and pause state. The daily limit currently ranges from one to three and is also capped by automation.json. Pause prevents the next claim and lets the current render finish. Autonomous refill supports five curated history topics plus sourced submissions in the preferred niches. Assisted and manual modes leave queue selection to the operator. Research leads need source notes and claim verification before use.
+The studio's Production settings control the automation mode, preferred niches, daily limit and pause state. The daily limit currently ranges from one to three and is also capped by automation.json. Pause prevents the next claim and lets the current render finish. Autonomous refill supports six curated history topics plus sourced submissions in the preferred niches. Assisted and manual modes leave queue selection to the operator. Research leads need source notes and claim verification before use.
 
 The Stop job control requests cancellation of an active job. It takes effect at the next production stage boundary, so an in-flight provider request or render can finish first. A cancellation request survives a worker restart.
 

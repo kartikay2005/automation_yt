@@ -18,7 +18,7 @@ HISTORY_SCRIPT = {
     "scenes": [
         {"visual": "clock", "headline": "A war in 38 minutes?", "marker": "THE HOOK",
          "body": "One number became the headline.", "source": 0,
-         "narration": "A war often described as lasting just thirty-eight minutes happened in Zanzibar in eighteen ninety-six. But that number hides a much bigger story."},
+         "narration": "Can a war end in thirty-eight minutes? In Zanzibar in eighteen ninety-six, even the length of the fighting is disputed."},
         {"visual": "succession", "headline": "Who ruled Zanzibar?", "marker": "THE DISPUTE",
          "body": "A contested throne met British pressure.", "source": 0,
          "narration": "After Sultan Hamad died, Khalid bin Barghash took the throne. Britain wanted a different ruler and demanded that Khalid leave the palace."},
@@ -46,7 +46,7 @@ BERLIN_SCRIPT = {
     "scenes": [
         {"visual": "quote", "quote": "EFFECTIVE IMMEDIATELY", "headline": "Two words changed a border", "marker": "THE HOOK",
          "body": "A travel announcement raced ahead of the plan.", "source": 0,
-         "narration": "On November ninth, nineteen eighty-nine, an East German official said new travel rules would take effect immediately. Crowds heard a chance to cross."},
+         "narration": "When would the new travel rules begin? Immediately, an East German official said on November ninth, nineteen eighty-nine. Crowds heard a chance to cross."},
         {"visual": "timeline", "points": ["Public protests", "Travel demands", "New rules"],
          "headline": "Pressure had been building", "marker": "THE CONTEXT",
          "body": "The announcement did not happen in isolation.", "source": 0,
@@ -113,7 +113,7 @@ def validate_editorial(script):
     for scene in scenes:
         if not isinstance(scene, dict) or scene.get("visual") not in (
                 "clock", "succession", "ultimatum", "harbor", "outcome",
-                "stat", "timeline", "document", "quote", "compare", "distances", "members", "orbit"):
+                "stat", "timeline", "document", "quote", "compare", "distances", "members", "orbit", "signature", "telegram", "accuracy"):
             raise ValueError("Editorial scene has an unsupported visual")
         for key, limit in (("headline", 70), ("body", 120), ("narration", 260), ("marker", 45)):
             if not isinstance(scene.get(key), str) or not scene[key].strip() or len(scene[key]) > limit:

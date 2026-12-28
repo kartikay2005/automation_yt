@@ -1,5 +1,9 @@
 # Technical decisions
 
+## 29 December 2026 — Local editorial quality improvements
+
+Preflight editorial copy and drawings locally before speech. Keep the source check and two independent news extracts. Use phrase captions aligned to estimated scene and pause boundaries, with identical timing in the exported subtitle file. Preserve the original audio and normalize only the encoded video. Use 24 fps at the existing portrait size. Cached production audio requires matching Kore voice, model and exact spoken text hash. An isolated preview can also reuse a legacy verified package with its original script and checksummed Kore metadata. No preview is eligible for publication. Review and publication permissions are unchanged.
+
 ## 29 December 2026 — Immediate release
 
 Keep the private default in the general upload API. The dashboard uses a separate immediate release action that binds confirmation to the current review fingerprint and clears proposed times. Persist immediate intent for interrupted uploads. Require YouTube to return public visibility before recording PUBLISHED. Both release paths enforce news freshness.

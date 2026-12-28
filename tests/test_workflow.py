@@ -14,6 +14,15 @@ from video_worker.queue import Store, now
 
 
 class WorkflowTests(unittest.TestCase):
+    def test_news_preserves_last_two_monthly_calls_for_voice(self):
+        a, _ = self.feeds()
+        usage = [{"provider":"gemini", "day":now()[:7]+"-01", "requests":28, "characters":15000}]
+        with patch.dict(os.environ, {"WORLD_IN_CONTEXT_AUTO_NEWS":"1"}), \
+             patch.object(workflow.news, "discover", return_value={"leads":[a]}), \
+             patch.object(self.store, "usage", return_value=usage), patch.object(app,"_post") as post:
+            self.assertEqual(workflow.discover(self.store)["reason"], "preserve_narration_budget")
+            post.assert_not_called()
+
     def test_daily_restarts_resume_once_and_reset_on_utc_day(self):
         from video_worker import daily
         folder = self.root / "rpa"
@@ -81,7 +90,7 @@ class WorkflowTests(unittest.TestCase):
             result = workflow.generate(self.store)
             self.assertEqual(result["ready"], 3)
             self.assertEqual(workflow.generate(Store(self.store.path))["status"], "daily_limit")
-        self.assertEqual(len(self.store.list()), 5)
+        self.assertEqual(len(self.store.list()), len(EPISODES) + 2)
         self.assertFalse(any(r["approved"] for r in self.store.list()))
         tomorrow = (datetime.now(timezone.utc).date() + timedelta(days=1)).isoformat()
         self.assertEqual(planning.forecast(self.store)[0]["date"], tomorrow)

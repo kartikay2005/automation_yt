@@ -28,6 +28,8 @@ def public_row(row):
         result = {k:v for k,v in row.items() if k != "upload_session"}
         if "upload_session" in row:
             result["upload_pending"] = bool(row["upload_session"] and not row.get("youtube_id"))
+            result["has_preview"] = bool(row.get("video_path") and
+                                         Path(row["video_path"]).with_name("preview.jpg").is_file())
         return result
     if isinstance(row, list):
         return [public_row(r) for r in row]

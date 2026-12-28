@@ -14,6 +14,17 @@ from video_worker.queue import Store
 
 
 class DashboardTests(unittest.TestCase):
+    def test_pending_story_preview_is_read_only(self):
+        from video_worker.briefs import HISTORY_SCRIPT
+        ident = self.store.add("A preview", brief=HISTORY_SCRIPT)
+        before = self.store.get(ident)
+        with patch("video_worker.phase3.default_store", return_value=self.store), \
+             patch("video_worker.app._post") as request, urlopen(self.base + "/jobs/" + ident + "/preview") as response:
+            self.assertEqual(response.headers["Content-Type"], "image/jpeg")
+            self.assertTrue(response.read().startswith(b"\xff\xd8"))
+        request.assert_not_called()
+        self.assertEqual(self.store.get(ident), before)
+
     def test_archived_voice_cut_is_hidden_and_cannot_be_approved(self):
         ident = self.store.add("Old narration")
         self.store.transition(ident, "CANCELLED", error="Archived Windows narration")

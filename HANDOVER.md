@@ -2,6 +2,10 @@
 
 ## Current checkpoint
 
+**29 December 2026 — Quality stages one and two.** The worker is running with the new preview endpoint. The Generate task is ready. Both pending Kore stories have revised copy and illustrations. The GPS story is the next eligible curated candidate, subject to queue and budget availability. It uses GPS.gov, the US Commerce Department and a US Forest Service report. The publication queue and existing approved files remain intact. The new local Apollo comparison is for review only.
+
+Next, inspect the first newly narrated episodes on a phone for caption timing, source labels and pronunciation. Automatic news checks request headroom before drafting but does not reserve six monthly calls. The full audience feedback stage remains open. Collect comparable 48-hour and seven-day results before tuning hooks. No paid services, extra tasks or automatic publication were enabled.
+
 **29 December 2026 — Quality guide.** Open SHORTS_GUIDE.html locally. The proposed 16 Shorts and 24 Gemini calls per fresh budget month assume 12 complete human-checked scripts and four successful automated news stories. This is a planning target only. The deployed worker does not reserve six calls or limit automated news to once per week. Suggested next work includes budget pacing and local still previews before narration. Keep production unchanged until implementation is requested.
 
 **29 December 2026 — Review actions.** The studio now offers Approve & schedule, Publish now and Reject for reviewable cuts. This supersedes older review-only instructions. Public actions require a per-video confirmation. Verify the first real upload through each new workflow in YouTube Studio. Neither release path was exercised live during this change. If the response shows UPLOAD_UNVERIFIED, inspect the existing YouTube ID before any retry. Apollo remains public.

@@ -1,5 +1,11 @@
 # Progress
 
+## 29 December 2026 — Editorial production upgrade
+
+Added local layout checks before narration, dashboard contact sheets, short captions, updated illustrations and 24 fps rendering. Revised the two unrendered Kore briefs after comparing them with the untouched originals. Added a sourced GPS episode for autonomous refill. Tightened the news budget check and drafting instructions. No Gemini requests, uploads or changes to releases during the upgrade.
+
+All 94 tests passed and dashboard JavaScript syntax passed. The restarted studio served both pending previews with no change to approval or publication states. A separate Apollo 11 render using the original verified Kore recording passed FFmpeg validation at 720×1280, 24 fps and 43.22 seconds. It contains 19 estimated spoken cues. Reviewed still layouts locally. No audience performance results or live provider tests are implied.
+
 ## 29 December 2026 — Quality planning
 
 Added SHORTS_GUIDE.html with a four-week editorial experiment, worked UN example, offline timing and budget tools, checklist and CSV export. Measured the five built-in scripts locally. Exercised the calculator, word count and CSV generation in Node with a simulated page. No live model calls, renders, uploads or runtime changes.

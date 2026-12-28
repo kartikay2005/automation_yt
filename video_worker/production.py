@@ -71,6 +71,8 @@ def process_locked(store, demo=False):
         script = json.loads(Path(result["script_path"]).read_text(encoding="utf-8"))
         quality.script_checks(script)
         report = quality.validate(result["video_path"], script)
+        if result.get("editorial_checks"):
+            report["editorial"] = result["editorial_checks"]
         folder = Path(result["video_path"]).parent
         thumb = folder / "thumbnail.png"
         quality.thumbnail(result["video_path"], thumb)

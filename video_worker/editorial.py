@@ -1,6 +1,7 @@
 """CPU-only editorial motion graphics for sourced history and news briefs."""
 
 import math
+import re
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlparse
@@ -32,7 +33,7 @@ def background():
     return image
 
 
-@lru_cache(maxsize=32)
+@lru_cache(maxsize=120)
 def face(size, bold=False):
     names = (["C:/Windows/Fonts/arialbd.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
              if bold else ["C:/Windows/Fonts/arial.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"])
@@ -59,7 +60,64 @@ def wrap(draw, text, font, max_width, max_lines=3):
             current = candidate
     if current:
         rows.append(current)
-    return rows[:max_lines]
+    return rows if max_lines is None else rows[:max_lines]
+
+
+@lru_cache(maxsize=1024)
+def fitted(text, width, size, minimum, lines):
+    """Never silently drop the last line, word, date or unit."""
+    for pt in range(size, minimum - 1, -1):
+        font = face(pt, True)
+        rows = wrap(ImageDraw.Draw(background()), text, font, width, None)
+        if rows and len(rows) <= lines and all(font.getlength(row) <= width for row in rows):
+            return font, tuple(rows)
+    raise ValueError("Text does not fit the phone layout. Shorten this label or phrase.")
+
+
+@lru_cache(maxsize=256)
+def phrases(text):
+    """Break on punctuation where possible, with a cost for short trailing cues."""
+    words = text.split()
+    if not words:
+        raise ValueError("Empty spoken line")
+    best = {len(words): (0, [])}
+    for i in reversed(range(len(words))):
+        options = []
+        for j in range(i+1, min(i+8, len(words))+1):
+            if j not in best:
+                continue
+            phrase = " ".join(words[i:j])
+            # Only fit the chosen lines at full size. Most candidate breaks
+            # are discarded, so measure them once at the minimum size.
+            if len(wrap(ImageDraw.Draw(background()), phrase, face(32, True), 548, None)) > 2:
+                continue
+            cost = (j-i-6)**2 + (15 if j-i == 1 else 0)
+            if j != len(words) and not phrase.endswith((".", "!", "?", ",", ";", ":")):
+                cost += 7
+            cost += 14 * sum(w.endswith((".", "?", "!")) for w in words[i:j-1])
+            options.append((cost+best[j][0], [phrase, *best[j][1]]))
+        if options:
+            best[i] = min(options, key=lambda item: item[0])
+    if 0 not in best:
+        raise ValueError("A spoken word is too wide for the mobile captions")
+    chunks = best[0][1]
+    for line in chunks:
+        fitted(line, 548, 40, 32, 2)
+    weights = [sum(max(2, len(re.sub(r"[^\w]", "", w)))**.5 for w in line.split())
+               + (.55 if line.endswith((".", "!", "?")) else 0) for line in chunks]
+    total = sum(weights)
+    return tuple((sum(weights[:i])/total, sum(weights[:i+1])/total, line)
+                 for i, line in enumerate(chunks))
+
+
+def block(draw, text, box, size, minimum, lines, color=CREAM):
+    x, y, w, h = box
+    font, rows = fitted(text, w, size, minimum, lines)
+    step = int(font.size*1.17)
+    for i, row in enumerate(rows):
+        draw.text((x+w//2, y+h//2+int((i-(len(rows)-1)/2)*step)), row,
+                  font=font, fill=color, anchor="mm")
+
 
 
 def centered(draw, text, y, font, fill):
@@ -162,58 +220,87 @@ def outcome_visual(draw, p, scene):
 
 
 def stat_visual(draw, p, scene):
-    round_box(draw, (65, 401, 655, 767), PANEL, "#4B6680")
-    centered(draw, "THE KEY NUMBER", 441, face(25, True), TEAL)
-    value = scene.get("value", "?")[:12]
-    size = 119 if len(value) <= 6 else 75
-    centered(draw, value, 513, face(size, True), CREAM)
-    draw.line((126, 695, 126+470*ease(p), 695), fill=TEAL, width=12)
+    round_box(draw, (53, 365, 667, 805), PANEL, "#46617B")
+    for i in range(31):
+        x = 105 + i*17
+        draw.line((x, 425, x, 425-(21 if i%5 == 0 else 10)),
+                  fill=GOLD if i <= 30*ease(p*1.7) else "#536C83", width=4)
+    block(draw, scene["value"], (75, 440, 570, 175), 136, 48, 1, GOLD)
+    draw.line((300, 627, 420, 627), fill=TEAL, width=4)
+    block(draw, scene["body"], (90, 644, 540, 137), 33, 22, 4)
 
 
 def timeline_visual(draw, p, scene):
-    points = scene.get("points", ["BEFORE", "EVENT", "AFTER"])[:3]
-    draw.line((143, 424, 143, 766), fill="#49647D", width=9)
-    draw.line((143, 424, 143, 424+342*ease(p)), fill=TEAL, width=9)
+    points = scene["points"]
     for i, label in enumerate(points):
-        y = 437+i*154
-        draw.ellipse((125, y-18, 161, y+18), fill=TEAL if p > i/3 else "#49647D")
-        round_box(draw, (187, y-47, 629, y+61), PANEL)
-        draw.text((211, y-18), label[:24], font=face(30, True), fill=CREAM)
+        y = 585 + (i-(len(points)-1)/2)*162
+        active = p >= i / len(points)
+        if i:
+            draw.line((102, y-162, 102, y), fill="#425B76", width=5)
+            draw.line((102, y-162, 102, y-162+162*ease(p*len(points)-i+1)), fill=TEAL, width=5)
+        round_box(draw, (156, y-66, 672, y+66), PANEL, TEAL if active else "#425B76")
+        block(draw, label, (170, y-57, 488, 114), 36, 24, 2, CREAM if active else MUTED)
+    for i in range(len(points)):
+        y = 585 + (i-(len(points)-1)/2)*162
+        active = p >= i / len(points)
+        draw.ellipse((68, y-34, 136, y+34), fill=TEAL if active else "#425B76")
+        draw.text((102,y), str(i+1), font=face(31,True), fill=NAVY if active else CREAM, anchor="mm")
 
 
 def document_visual(draw, p, scene):
-    offset = int((1-ease(min(1,p*3))) * 90)
-    round_box(draw, (112, 380+offset, 608, 775+offset), CREAM, radius=14)
-    draw.text((156, 416+offset), "DOCUMENT", font=face(27, True), fill="#556B7C")
-    for y, length in ((492, 385), (542, 315), (592, 355), (642, 245)):
-        draw.line((157, y+offset, 157+length*ease(min(1,p*2)), y+offset), fill="#9AABB5", width=10)
-    if p > .45:
-        draw.ellipse((433, 631+offset, 566, 764+offset), outline=CORAL, width=8)
-        draw.text((453, 679+offset), "FILED", font=face(24, True), fill=CORAL)
+    # A typeset summary. Avoid invented document seals or fake quotations.
+    y = int(385+30*(1-ease(p*4)))
+    round_box(draw, (88, y+14, 650, y+417), "#0B1521", radius=14)
+    round_box(draw, (70, y, 632, y+400), CREAM, radius=14)
+    draw.polygon([(562,y),(632,y+70),(562,y+70)], fill="#D3C9B5")
+    draw.text((112,y+40), "CONTEXT   /   BRIEF", font=face(24,True), fill="#43576C")
+    draw.line((112,y+96,582,y+96), fill="#C5BBA6", width=3)
+    block(draw, scene["body"], (108,y+110,486,228), 37, 24, 6, NAVY)
+    draw.line((112,y+355,112+460*ease(p*1.6),y+355), fill="#BB734E", width=7)
+
+
+def record_visual(draw, p, scene):
+    """Illustrated excerpts for the two archival puzzles, never facsimiles."""
+    telegram = scene["visual"] == "telegram"
+    ink = "#24354C"
+    rust = "#A74229"
+    round_box(draw, (80, 362, 664, 826), "#0A1422", radius=12)
+    round_box(draw, (64, 346, 648, 810), CREAM, radius=12)
+    for x in range(88, 634, 26):
+        draw.ellipse((x, 359, x+7, 366), fill="#C8BDA8")
+    label = "TELEGRAM" if telegram else "UN CHARTER"
+    centered(draw, label, 398, face(44, True), ink)
+    centered(draw, "ILLUSTRATION", 458, face(22, True), "#655A4A")
+    draw.line((103, 510, 610, 510), fill=ink, width=3)
+    if telegram:
+        centered(draw, "57 seconds", 549, face(55, True), ink)
+        draw.line((207, 616, 207+305*ease(p*4), 616), fill=rust, width=6)
+        if p > .5:
+            centered(draw, "Orevelle", 681, face(53, True), rust)
+            draw.ellipse((196,659,524,767), outline=rust, width=4)
+    else:
+        for y, length in ((549,430), (586,485), (623,365)):
+            draw.line((110,y,110+length,y), fill="#ABAB9E", width=9)
+        draw.line((127, 755, 586, 755), fill=ink, width=3)
+        if p > .68:
+            centered(draw, "POLAND", 683, face(49, True), rust)
+        draw.arc((91, 654, 615, 785), -90, -90+359*ease((p-.2)*2), fill=rust, width=5)
 
 
 def quote_visual(draw, p, scene):
-    round_box(draw, (72, 405, 648, 773), PANEL, "#4B6680")
-    draw.text((102, 405), "“", font=face(132, True), fill=GOLD)
-    quote = scene.get("quote", scene["body"])
-    rows = wrap(draw, quote, face(44, True), 480, 4)
-    for i, row in enumerate(rows):
-        draw.text((117, 534+i*62), row, font=face(44, True), fill=CREAM)
-    draw.line((117, 731, 117+440*ease(p), 731), fill=GOLD, width=7)
+    round_box(draw, (72, 378, 648, 803), PANEL, "#4B6680")
+    draw.text((100, 355), chr(8220), font=face(130, True), fill=GOLD)
+    block(draw, scene["quote"], (108, 478, 504, 269), 52, 27, 4)
+    draw.line((117, 759, 117+440*ease(p), 759), fill=GOLD, width=7)
 
 
 def compare_visual(draw, p, scene):
-    left = scene.get("left", "BEFORE")[:17]
-    right = scene.get("right", "AFTER")[:17]
-    round_box(draw, (49, 451, 344, 740), PANEL, "#4B6680")
-    round_box(draw, (376, 451, 671, 740), PANEL, TEAL)
-    draw.text((72, 491), "BEFORE", font=face(25, True), fill=MUTED)
-    draw.text((399, 491), "AFTER", font=face(25, True), fill=MUTED)
-    for x, label in ((72, left), (399, right)):
-        for i, row in enumerate(wrap(draw, label, face(34, True), 245, 3)):
-            draw.text((x, 575+i*47), row, font=face(34, True), fill=CREAM)
-    if p > .4:
-        draw.polygon([(358, 574), (374, 589), (358, 604)], fill=GOLD)
+    for i, key in enumerate(("left", "right")):
+        y = 368+i*237
+        color = (GOLD, TEAL)[i]
+        round_box(draw, (65, y, 655, y+194), PANEL, color)
+        block(draw, scene[key], (90,y+12,540,165), 63, 27, 3)
+        draw.line((140,y+173,140+440*ease((p-i*.36)*3),y+173),fill=color,width=5)
 
 
 def distances_visual(draw, p, scene):
@@ -253,7 +340,29 @@ def orbit_visual(draw, p, scene):
     centered(draw, "COLUMBIA  /  LUNAR ORBIT", 853, face(22, True), GOLD)
 
 
-VISUALS = {"distances": distances_visual, "members": members_visual, "orbit": orbit_visual,
+def accuracy_visual(draw, p, scene):
+    # Schematic street grid. The two endpoint radii use the same scale.
+    round_box(draw, (71, 319, 649, 859), PANEL)
+    for x in range(103, 635, 64):
+        draw.line((x,340,x,780), fill="#425972", width=4)
+    for y in range(356, 775, 64):
+        draw.line((87,y,634,y), fill="#425972", width=4)
+    draw.line((90,722,615,390), fill="#617B91", width=8)
+    draw.ellipse((160,360,560,760), outline=GOLD, width=4)
+    reveal = bool(scene.get("reveal"))
+    radius = 200 - round(160*ease((p-.39)/.34 if reveal else p/.6))
+    draw.ellipse((360-radius,560-radius,360+radius,560+radius), outline=TEAL, width=6)
+    draw.ellipse((344,544,376,576), fill=CREAM, outline=NAVY, width=5)
+    if reveal:
+        draw.text((245,810), "100 m", anchor="mm", font=face(34,True), fill=GOLD)
+        if p >= .73:
+            draw.text((475,810), "~20 m", anchor="mm", font=face(34,True), fill=TEAL)
+    else:
+        centered(draw, "POSITION ERROR  /  ILLUSTRATION", 800, face(23,True), CREAM)
+
+
+VISUALS = {"accuracy": accuracy_visual, "telegram": record_visual, "signature": record_visual,
+           "distances": distances_visual, "members": members_visual, "orbit": orbit_visual,
            "clock": clock_visual, "succession": succession_visual,
            "ultimatum": ultimatum_visual, "harbor": harbor_visual,
            "outcome": outcome_visual, "stat": stat_visual,
@@ -261,35 +370,42 @@ VISUALS = {"distances": distances_visual, "members": members_visual, "orbit": or
            "quote": quote_visual, "compare": compare_visual}
 
 
-def draw_editorial_frame(scene, progress, number, total, script):
-    image = background().copy()
-    draw = ImageDraw.Draw(image)
+def draw_editorial_frame(scene, progress, number, total, script, cue=None):
     p = max(0, min(1, progress))
     accent = GOLD if script.get("category") == "history" else TEAL
-    draw.rectangle((0, 0, W, 13), fill=accent)
-    draw.text((42, 38), "THE WORLD IN CONTEXT", font=face(22, True), fill=accent)
-    draw.text((42, 79), script.get("category", "EXPLAINER").upper(), font=face(20, True), fill=MUTED)
-    date = script.get("date", "")
-    draw.text((W-42-draw.textlength(date, font=face(21)), 79), date, font=face(21), fill=MUTED)
-    width = (W - 84 - 14*(total-1)) // total
+    image = background().copy()
+    # Draw the subject in its original coordinate system, then inset it for the Shorts controls.
+    layer = Image.new("RGBA", (W, 900))
+    VISUALS[scene["visual"]](ImageDraw.Draw(layer), p, scene)
+    subject = layer.crop((0, 290, 720, 890)).resize((606,505), Image.Resampling.BILINEAR)
+    image.paste(subject, (32,306), subject)
+    draw = ImageDraw.Draw(image)
+    # Small globe and wordmark. Keep the top and bottom clear of essential story details.
+    draw.ellipse((46,79,80,113), outline=accent, width=2)
+    draw.ellipse((55,79,71,113), outline=accent, width=2)
+    draw.line((46,96,80,96), fill=accent, width=2)
+    draw.text((94,96), "WORLD IN CONTEXT", font=face(23,True), fill=CREAM, anchor="lm")
+    date = script.get("date","")
+    if date:
+        font, _ = fitted(date, 242, 21, 15, 1)
+        draw.text((620,96),date,font=font, fill=MUTED, anchor="rm")
     for i in range(total):
-        left = 42 + i*(width+14)
-        draw.rounded_rectangle((left, 127, left+width, 135), radius=4, fill="#4A647B")
-        if i < number-1:
-            draw.rounded_rectangle((left, 127, left+width, 135), radius=4, fill=accent)
-        elif i == number-1:
-            draw.rounded_rectangle((left, 127, left+max(4,round(width*p)), 135), radius=4, fill=accent)
-    headline = scene["headline"]
-    rows = wrap(draw, headline, face(51, True), 640, 2)
-    for i, row in enumerate(rows):
-        draw.text((42, 173+i*60), row, font=face(51, True), fill=CREAM)
-    VISUALS[scene["visual"]](draw, p, scene)
-    round_box(draw, (34, 915, 686, 1161), "#F2EBDD", None, 27)
-    draw.rectangle((34, 915, 47, 1161), fill=accent)
-    draw.text((70, 945), scene.get("marker", "THE FACT").upper(), font=face(24, True), fill="#B26749")
-    for i, row in enumerate(wrap(draw, scene["body"], face(35, True), 570, 3)):
-        draw.text((70, 1000+i*46), row, font=face(35, True), fill="#1C2B3D")
-    label = "SOURCE  " + source_label(script, scene)
-    draw.text((42, 1200), label.upper(), font=face(20, True), fill=MUTED)
-    draw.text((625, 1198), f"{number:02d}/{total:02d}", font=face(20, True), fill=accent)
+        x = 46 + i*580//total
+        width = 580//total-8
+        draw.rounded_rectangle((x,136,x+width,142),radius=3,fill="#44607A")
+        if i < number:
+            draw.rounded_rectangle((x,136,x+int(width*(p if i == number-1 else 1)),142),
+                                   radius=3,fill=accent)
+    block(draw, scene["headline"], (45,162,580,142), 53, 32, 3)
+    line = cue or next((text for _, end, text in phrases(scene["narration"]) if p < end),
+                       phrases(scene["narration"])[-1][2])
+    round_box(draw, (36, 835, 632, 1036), "#0D1928", "#40556D", 22, 2)
+    marker = scene["marker"].upper()
+    font, _ = fitted(marker, 545, 22, 16, 1)
+    draw.text((334,871),marker,font=font,fill=accent,anchor="mm")
+    block(draw,line,(60,897,548,110),40,32,2)
+    source = source_label(script,scene)
+    font, _ = fitted(source, 488, 21, 14, 1)
+    draw.text((48,1075),source,font=font,fill=MUTED,anchor="lm")
+    draw.text((618,1075),f"{number:02d} / {total:02d}",font=face(19,True),fill=accent,anchor="rm")
     return image

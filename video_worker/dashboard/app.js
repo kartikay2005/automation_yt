@@ -180,6 +180,20 @@ function renderDetail() {
   target.append(preview);
   const tabs = el("div", null, "tabs");
   const body = el("div");
+  if (j.has_preview || (j.status === "PENDING" && j.brief && JSON.parse(j.brief)?.scenes)) {
+    tabs.append(button("Scene preview", "small", async () => {
+      body.replaceChildren(el("p", "Preparing layout locally…", "subtle"));
+      try {
+        const blob = await request("/jobs/" + j.id + "/preview", undefined, true);
+        if (!body.isConnected) return;
+        const sheet = el("img", null, "scene-sheet");
+        sheet.src = objectURL(blob);
+        sheet.alt = "One preview frame from each scene before narration";
+        body.replaceChildren(sheet, el("p", "Layout preview. Check final caption timing in the video.", "subtle"));
+      } catch (e) { body.replaceChildren(el("p", e.message, "empty")); }
+    }));
+    target.append(tabs, body);
+  }
   if (j.script_path) {
     const show = async kind => {
       body.replaceChildren(el("p", "Loading…", "empty"));

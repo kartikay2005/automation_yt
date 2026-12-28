@@ -2,7 +2,7 @@
 import json
 import hashlib
 from pathlib import Path
-from .app import scene_boundaries
+from .app import scene_boundaries, caption_track
 
 
 def file_digest(path):
@@ -44,7 +44,11 @@ def write_package(folder, script, report, provider, usage=None, metadata=None, n
     required = ("video.mp4", "narration.wav", "script.json", "thumbnail.png", "quality.json")
     if any(not (folder / name).is_file() for name in required):
         raise ValueError("Review package is missing an artifact")
-    boundaries = scene_boundaries(script, folder / "narration.wav")
+    if script.get("format") == "editorial":
+        boundaries, track = caption_track(script, folder / "narration.wav")
+    else:
+        boundaries = scene_boundaries(script, folder / "narration.wav")
+        track = []
     if len(boundaries) != len(script["scenes"]) + 1 or any(
             end <= start for start, end in zip(boundaries, boundaries[1:])):
         raise ValueError("Invalid caption timing")
@@ -63,6 +67,8 @@ def write_package(folder, script, report, provider, usage=None, metadata=None, n
             raise ValueError("Missing scene caption")
         start, end = boundaries[index:index+2]
         captions.append(f"{index + 1}\n{stamp(start)} --> {stamp(end)}\n{text}\n")
+        if track:
+            continue
         words = scene["narration"].split()
         # Preserve every spoken word, dividing each scene into short, readable cues.
         for pos in range(0, len(words), 8):
@@ -70,6 +76,8 @@ def write_package(folder, script, report, provider, usage=None, metadata=None, n
             a = start + (end-start)*pos/len(words)
             b = start + (end-start)*(pos+len(chunk))/len(words)
             subtitles.append(f"{len(subtitles)+1}\n{stamp(a)} --> {stamp(b)}\n{' '.join(chunk)}\n")
+    for a, b, text in track:
+        subtitles.append(f"{len(subtitles)+1}\n{stamp(a)} --> {stamp(b)}\n{text}\n")
     for filename, cues in (("captions.srt", captions), ("subtitles.srt", subtitles)):
         temporary = folder / (filename + ".tmp")
         temporary.write_text("\n".join(cues), encoding="utf-8")
@@ -95,6 +103,8 @@ def write_package(folder, script, report, provider, usage=None, metadata=None, n
                  "production.json", "provider-usage.json")
     if (folder / "narration.provider.json").is_file():
         filenames += ("narration.provider.json",)
+    if (folder / "preview.jpg").is_file():
+        filenames += ("preview.jpg",)
     manifest = {
         "version": 2, "title": script["title"], "sources": script.get("sources", []),
         "description": "Sources:\n" + "\n".join(source["url"] for source in script.get("sources", [])),

@@ -62,21 +62,35 @@ class DashboardAPI(API):
         package_files = {"quality": "quality.json", "manifest": "manifest.json", "captions": "captions.srt",
                          "storyboard": "storyboard.json", "production": "production.json",
                          "provider-usage": "provider-usage.json", "sources": "sources.json",
-                         "subtitles": "subtitles.srt"}
+                         "subtitles": "subtitles.srt", "preview": "preview.jpg"}
         if len(parts) == 3 and parts[0] == "jobs" and parts[2] in package_files:
             if not self.authorized():
                 return
             try:
                 row = default_store().get(parts[1])
+                if parts[2] == "preview" and row["status"] == "PENDING" and row["brief"]:
+                    from io import BytesIO
+                    from .briefs import brief_story
+                    from .quality import preview
+                    with BytesIO() as stream:
+                        preview(brief_story(json.loads(row["brief"])), stream=stream)
+                        body = stream.getvalue()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "image/jpeg")
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
                 if not row["video_path"]:
                     raise FileNotFoundError()
                 path = Path(row["video_path"]).resolve().with_name(package_files[parts[2]]).resolve()
                 if not path.is_relative_to(app.ROOT):
                     raise FileNotFoundError()
-                if parts[2] in ("captions", "subtitles"):
+                if parts[2] in ("captions", "subtitles", "preview"):
                     body = path.read_bytes()
                     self.send_response(200)
-                    self.send_header("Content-Type", "text/plain; charset=utf-8")
+                    self.send_header("Content-Type", "image/jpeg" if parts[2] == "preview" else "text/plain; charset=utf-8")
                     self.send_header("Content-Length", str(len(body)))
                     self.end_headers()
                     self.wfile.write(body)
