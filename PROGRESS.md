@@ -1,5 +1,9 @@
 # Progress
 
+## GitHub documentation checkpoint
+
+Reviewed the local deployment handover and updated project context. The latest status and remaining acceptance work are recorded at the top of HANDOVER.md. The GitHub checkpoint contains source and documentation only. Local media, the queue, credentials and operator records remain outside Git.
+
 ## Windows draft deployment, 28 December 2026
 
 - Uploaded the approved Apollo 11 Kore revision once. Verified processing, private visibility, correct channel and title, and no publication date through YouTube. Publishing automation remains off.

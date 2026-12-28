@@ -10,6 +10,8 @@ Native UiPath Report and Preflight passed. Automation Anywhere Control Room succ
 
 ## Earlier voice and integration notes
 
+The following entries are historical and may describe states superseded by the current checkpoint above.
+
 28 December 2026, voice and editorial direction. The original five cuts remain intact. Apollo 11 has a separate verified Kore edition ready for human review. The telegram and UN Kore editions are queued. The UTC production cap is reached. At the next eligible run use normal Generate with free Gemini access, no Offline switch or provider override. Do not queue duplicates or upload either edition without explicit permission. No recurring task is active.
 
 News explainers now require a historical connection and an answer to the opening question. A manual Serbia draft under ignored output/research/serbia-2026-12-28 awaits review and a fresh source check. It is outside the automatic inbox. The live feed comparison passed, the model audit was mocked. Automation Anywhere still has only a fresh Report file. The waiting UiPath Preflight command timed out before starting because the paired AA Preflight file did not arrive. Previous UiPath native passes remain valid for that earlier run.

@@ -9,10 +9,12 @@ Build a Windows automation system for 30–60 second global history, politics an
 - `production.py` claims one job, reuses cached artifacts, invokes the renderer, validates media in `quality.py` and stops at human review.
 - `phase2.py` serves the local JSON API on 127.0.0.1:8766. `youtube.py` handles OAuth, resumable uploads, scheduling and statistics. `publishing.py` requires per-video authorization.
 - `research.py` ranks five curated history stories and supports a checked-script inbox. `news.py` reads public leads. Optional `crosscheck.py` pairs articles and prepares drafts for review.
-- `workflow.py` coordinates RPA actions. `rpa/` contains the UiPath project, Automation Anywhere Python adapter, PowerShell runner and Windows Task Scheduler installer. UiPath Robot passed native Report and Preflight. Automation Anywhere device registration and native execution remain unverified.
+- `workflow.py` coordinates RPA actions. `rpa/` contains the UiPath project, Automation Anywhere adapter, PowerShell runner and Windows Task Scheduler installer. UiPath Robot passed native Report and Preflight. Automation Anywhere device registration and native Report passed. Native Preflight remains unverified.
 - `automation.json` controls budgets, daily limit and schedule hours. `API.md` documents endpoints. `README.md` explains operation.
 - `phase3.py` serves the local review studio from `video_worker/dashboard/` and delegates workflow actions to the shared API.
 - `phase4.py` checks local production readiness and reports operator attestations. `PHASE4_RUNBOOK.md` documents acceptance.
+- The approved local schedule runs research at 08:00 IST, generation at 09:00 and reporting at 11:00 while the user is signed in. The logon task serves the review studio. It does not schedule publishing. One user-approved Apollo 11 video was uploaded privately and verified.
+- Gemini Kore is the preferred narration voice. New news drafts require a historical connection, source checks and human review. Daily request and render limits remain in force.
 
 ## Environment
 Workspace D:\coding\automation, PowerShell, Python in .venv, Intel i5-13500H, 16 GB RAM, no dedicated GPU. FFmpeg is supplied by imageio-ffmpeg. SQLite and artifacts live under ignored output/.
