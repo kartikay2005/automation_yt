@@ -16,7 +16,7 @@ Both bots and Windows Task Scheduler call the same synchronous runner. From the 
 .\rpa\Invoke-Workflow.ps1 -Mode Generate
 ~~~
 
-Preflight runs the local tests and a disposable synthetic render. Report is local. Generate uses budgeted Gemini Kore for channel narration by default. Check free-tier access and usage rights before running Generate. Scripts with `required_voice` set to `Kore` require that voice and are skipped in offline mode. Use `-Offline` only for Windows speech previews. Speechify fallback requires explicit `VOICE_FALLBACK_PROVIDER=speechify` and is unavailable for voice-specific editions. Existing cached narration is preserved.
+Preflight runs the local tests and a disposable synthetic render. Report is local. Generate requires online Gemini Kore narration for every channel video. Check free-tier access and usage rights before running Generate. Other voices and offline generation are disabled. A failed request stops production for that item. Cached audio requires Gemini Kore metadata. Preserve older cuts and use a fresh revision if metadata is missing.
 
 The editorial renderer draws locally with a navy and cream base, gold history accents and teal news accents. New Gemini packages include the model and voice in the checked narration sidecar. A replacement edition has its own review and never inherits upload permission.
 

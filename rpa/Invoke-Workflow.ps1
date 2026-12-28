@@ -14,7 +14,7 @@ try {
     if ($Offline -and $Mode -in @("Research","Publish")) { throw "Online mode requested" }
     if ($AutoNews -and $Mode -ne "Research") { throw "AutoNews requires Research" }
     if ($AutoNews) { $env:WORLD_IN_CONTEXT_AUTO_NEWS = "1" }
-    if ($Offline) { $env:VOICE_PROVIDER = "windows" }
+    if ($Offline -and $Mode -eq "Generate") { throw "Generation requires online Gemini Kore narration." }
     if ($Mode -eq "Preflight") {
         $Lines = & $Python -m video_worker.phase4 --production-only --run-tests --smoke --json
     } else {

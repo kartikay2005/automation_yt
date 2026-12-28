@@ -45,10 +45,10 @@ def process_locked(store, demo=False):
         return None
     store.recover()
     if not demo:
+        app.require_kore()
         from .youtube import recover_interrupted_uploads
         recover_interrupted_uploads(store)
-    ident = store.claim(min(config()["daily_videos"], preferences["daily_videos"]),
-                        offline=not demo and os.getenv("VOICE_PROVIDER", "").lower() == "windows")
+    ident = store.claim(min(config()["daily_videos"], preferences["daily_videos"]))
     if not ident:
         return None
     row = store.get(ident)

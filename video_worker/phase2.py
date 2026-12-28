@@ -85,7 +85,8 @@ class API(Handler):
                 result = {"status":"ok", "daily_limit":min(config()["daily_videos"], settings(store)["daily_videos"]),
                           "publishing_enabled":youtube.publishing_enabled()}
             elif parts == ["jobs"]:
-                result = store.list()
+                result = [row for row in store.list() if not (
+                    row["status"] == "CANCELLED" and row["error"] == "Archived Windows narration")]
             elif len(parts) == 2 and parts[0] == "jobs":
                 result = store.get(parts[1])
             elif len(parts) == 3 and parts[0] == "jobs" and parts[2] in ("video", "script", "thumbnail"):

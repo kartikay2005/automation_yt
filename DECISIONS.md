@@ -1,5 +1,9 @@
 # Technical decisions
 
+## 28 December 2026 — Require Gemini Kore
+
+Enforce the channel voice in the shared renderer for every production script. Reject alternate settings before claiming a job and require matching provider and voice metadata for cached audio. Keep synthetic demo tests separate. Archive legacy Windows reviews using terminal CANCELLED status and the reason `Archived Windows narration` so the studio can hide them while retaining files and render history.
+
 ## 28 December 2026 — Per-video public scheduling
 
 Keep daily production separate from publishing. A local studio opt-in exposes a combined confirmation bound to the review fingerprint and release preview. Upload immediately under the shared lock with private visibility and YouTube publishAt. Check the response for the requested time. An unconfirmed upload retains its ID to prevent duplicates.

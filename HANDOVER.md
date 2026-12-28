@@ -2,6 +2,8 @@
 
 ## Current checkpoint
 
+**Kore only, 28 December 2026.** New production requires Gemini Kore. Leave offline generation and voice overrides disabled. If a provider request fails, check the free allowance and retry the failed item when available. Never replace the voice. The original Windows cuts of Apollo, the telegram and the UN story are cancelled and hidden from the studio. Preserve their files. The UN and telegram Kore editions remain pending. The private Apollo Kore upload is unchanged.
+
 **Review publishing, 28 December 2026.** This supersedes earlier publishing-disabled notes for the studio. The user authorized enabling future per-video confirmations. Review the cut, sources, thumbnail and metadata, choose Approve & schedule, check the title and IST time, then confirm upload and public release. Approve review only stays local. Keep the laptop awake until YouTube confirms. No unattended Publish task exists. The studio reads the ignored output/enable-review-publishing marker on startup. Remove it and restart WorldInContext-Worker to disable the opt-in with the default environment.
 
 First live scheduled release remains untested. Verify the first user-confirmed time and visibility in YouTube Studio. UPLOAD_UNVERIFIED means an ID exists but the requested private status and time were not confirmed. Inspect the existing video before any further action. Check interrupted sessions before retrying. Do not repeat the Apollo test. Compare early views across windows once there is enough audience data.

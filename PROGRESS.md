@@ -1,5 +1,9 @@
 # Progress
 
+## 28 December 2026 — Kore only
+
+Archived the three unapproved Windows cuts without deleting files. Verified the restarted studio shows two reviewable originals, two pending replacements and one private upload. Publishing controls remain enabled. All 85 local tests passed, including mocked provider failures, cache checks and archived approval rejection. No live narration, render or upload was requested.
+
 ## 28 December 2026 — Review Studio release confirmation
 
 Enabled Approve & schedule on the signed-in laptop. The user chose a mixed Indian and international audience. All 83 tests passed, including simulated uploads, stale confirmations, duplicate prevention and release response checks. JavaScript syntax passed. Restarted the idle Worker and verified health, the served button and a preview for 29 December at 13:00 IST. No live upload, public release or change to existing approvals occurred.

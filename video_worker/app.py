@@ -113,149 +113,65 @@ def make_voice(script, path, seconds, demo=False):
             wav.setframerate(16000)
             wav.writeframes(b"\0\0" * (16000 * max(1, seconds - 1)))
         return
-    provider = os.getenv("VOICE_PROVIDER", "gemini").lower()
-    voice = os.getenv("GEMINI_TTS_VOICE", CHANNEL_VOICE)
-    required = script.get("required_voice")
-    if required and (provider != "gemini" or voice != required):
-        raise ValueError("This revision requires its specified Gemini voice")
-    if provider == "windows":
-        # Text stays on stdin. Never interpolate story data into PowerShell code.
-        script_path = Path(__file__).with_name("speak.ps1")
-        result = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive",
-                                 "-File", str(script_path), str(path.resolve())],
-                                input=narration.encode("utf-8"), capture_output=True, timeout=120)
-        if result.returncode:
-            raise RuntimeError("Windows narration failed. Check desktop English speech voices.")
-        path.with_suffix(".provider.json").write_text('{"provider":"windows"}', encoding="utf-8")
-        return provider
-    if provider not in ("gemini", "groq", "speechify"):
-        raise ValueError("VOICE_PROVIDER must be gemini, groq, speechify or windows")
+    require_kore(script)
     try:
-        _make_voice_for_provider(provider, narration, path)
-        used = provider
-    except RuntimeError as primary_error:
+        _make_voice_for_provider("gemini", narration, path)
+    except RuntimeError as error:
         if getattr(budget.context, "enabled", False):
             from .queue import default_store
-            default_store().provider_failure(provider, str(primary_error))
-        if required or provider == "speechify" or os.getenv("VOICE_FALLBACK_PROVIDER", "").lower() != "speechify":
-            raise
-        if not get_secret("SPEECHIFY_API_KEY"):
-            raise
-        try:
-            _make_voice_for_provider("speechify", narration, path)
-        except RuntimeError as fallback_error:
-            if getattr(budget.context, "enabled", False):
-                from .queue import default_store
-                default_store().provider_failure("speechify", str(fallback_error))
-            raise RuntimeError(f"{provider} voice failed ({primary_error}); Speechify fallback failed ({fallback_error})") from fallback_error
-        used = "speechify"
-    details = {"provider": used}
-    if used == "gemini":
-        details.update(voice=voice, model=os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-lite-tts"))
+            default_store().provider_failure("gemini", str(error))
+        raise
+    details = {"provider": "gemini", "voice": CHANNEL_VOICE,
+               "model": os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-lite-tts")}
     path.with_suffix(".provider.json").write_text(json.dumps(details), encoding="utf-8")
-    return used
+    return "gemini"
+
+
+def require_kore(script=None):
+    if (os.getenv("VOICE_PROVIDER", "gemini").lower() != "gemini"
+            or os.getenv("GEMINI_TTS_VOICE", CHANNEL_VOICE) != CHANNEL_VOICE
+            or (script or {}).get("required_voice", CHANNEL_VOICE) != CHANNEL_VOICE):
+        raise ValueError("Channel narration requires the specified Gemini Kore voice. Other voices are disabled.")
+
+
+def check_kore_cache(path):
+    sidecar = path.with_suffix(".provider.json")
+    recorded = json.loads(sidecar.read_text(encoding="utf-8")) if sidecar.is_file() else {}
+    if recorded.get("provider") != "gemini" or recorded.get("voice") != CHANNEL_VOICE:
+        raise ValueError("Cached narration has no verified Gemini Kore voice. Create a fresh revision.")
 
 
 def _make_voice_for_provider(provider, narration, path):
-    if provider == "gemini":
-        key = get_secret("GEMINI_API_KEY")
-        if not key:
-            raise RuntimeError("Set GEMINI_API_KEY")
-        model = os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-lite-tts")
-        voice = os.getenv("GEMINI_TTS_VOICE", CHANNEL_VOICE)
-        if getattr(budget.context, "enabled", False):
-            budget.reserve("gemini", model, narration)
-        data = json.loads(_post(
-            "https://generativelanguage.googleapis.com/v1beta/interactions",
-            {"model": model,
-             "input": [{"type": "user_input", "content": [{"type": "text", "text": narration}]}],
-             "response_format": {"type": "audio"},
-             "generation_config": {"speech_config": [{"voice": voice}]}},
-            {"x-goog-api-key": key},
-        ))
-        audio_blocks = [block for step in data.get("steps", []) if step.get("type") == "model_output"
-                        for block in step.get("content", []) if block.get("type") == "audio"]
-        if not audio_blocks or not audio_blocks[-1].get("data"):
-            raise RuntimeError("Gemini TTS did not return audio")
-        try:
-            audio_bytes = base64.b64decode(audio_blocks[-1]["data"], validate=True)
-            with wave.open(io.BytesIO(audio_bytes), "rb") as wav:
-                if wav.getnframes() == 0:
-                    raise ValueError("Empty speech audio")
-        except (ValueError, wave.Error) as error:
-            raise RuntimeError("Gemini TTS returned invalid WAV audio") from error
-        path.write_bytes(audio_bytes)
-        return
-    if provider == "speechify":
-        key = get_secret("SPEECHIFY_API_KEY")
-        if not key:
-            raise RuntimeError("Set SPEECHIFY_API_KEY or save it in Windows Credential Manager")
-        model = os.getenv("SPEECHIFY_MODEL", "simba-3.2")
-        voice = os.getenv("SPEECHIFY_VOICE_ID", "geffen_32")
-        if getattr(budget.context, "enabled", False):
-            budget.reserve("speechify", model, narration)
-        data = json.loads(_post(
-            "https://api.speechify.ai/v1/audio/speech",
-            {"input": narration, "voice_id": voice, "model": model, "audio_format": "wav"},
-            {"Authorization": f"Bearer {key}", "Speechify-Version": "2026-09-30"},
-        ))
-        if data.get("audio_format") != "wav" or not data.get("audio_data"):
-            raise RuntimeError("Speechify did not return WAV audio")
-        try:
-            audio_bytes = base64.b64decode(data["audio_data"], validate=True)
-            with wave.open(io.BytesIO(audio_bytes), "rb") as wav:
-                if wav.getnchannels() != 1 or wav.getsampwidth() != 2:
-                    raise ValueError("Empty or unsupported speech audio")
-                rate = wav.getframerate()
-                frames = wav.readframes(min(wav.getnframes(), len(audio_bytes) // 2))
-                if not frames:
-                    raise ValueError("Empty speech audio")
-        except (ValueError, wave.Error) as error:
-            raise RuntimeError("Speechify returned invalid WAV audio") from error
-        # Speechify can send a streaming-style WAV header with a sentinel frame
-        # count. Rewrap actual samples so wave/FFmpeg agree on the duration.
-        with wave.open(str(path), "wb") as wav:
-            wav.setnchannels(1)
-            wav.setsampwidth(2)
-            wav.setframerate(rate)
-            wav.writeframes(frames)
-        marks = data.get("speech_marks")
-        if isinstance(marks, dict) and isinstance(marks.get("chunks"), list):
-            path.with_suffix(".marks.json").write_text(json.dumps(marks), encoding="utf-8")
-        return
-    key = get_secret("GROQ_API_KEY")
-    model = os.getenv("GROQ_TTS_MODEL")
-    voice = os.getenv("GROQ_TTS_VOICE")
-    if not all((key, model, voice)):
-        raise RuntimeError("Set GROQ_API_KEY, GROQ_TTS_MODEL, and GROQ_TTS_VOICE")
-    chunks = _speech_chunks(narration)
-    max_requests = int(os.getenv("MAX_TTS_REQUESTS", "2"))
-    if not 1 <= max_requests <= 6:
-        raise ValueError("MAX_TTS_REQUESTS must be from 1 to 6")
-    if len(chunks) > max_requests:
-        raise ValueError(f"Narration needs {len(chunks)} speech requests; shorten the script or raise MAX_TTS_REQUESTS")
-    audio_parts = []
-    format_params = None
-    for chunk in chunks:
-        if getattr(budget.context, "enabled", False):
-            budget.reserve("groq", model, chunk)
-        response = _post("https://api.groq.com/openai/v1/audio/speech",
-                         {"model": model, "voice": voice, "input": chunk, "response_format": "wav"},
-                         {"Authorization": f"Bearer {key}"})
-        try:
-            with wave.open(io.BytesIO(response), "rb") as wav:
-                params = (wav.getnchannels(), wav.getsampwidth(), wav.getframerate())
-                if wav.getnframes() == 0 or (format_params and params != format_params):
-                    raise ValueError("Empty or inconsistent speech audio")
-                format_params = params
-                audio_parts.append(wav.readframes(wav.getnframes()))
-        except wave.Error as error:
-            raise RuntimeError("Speech provider did not return a WAV file") from error
-    with wave.open(str(path), "wb") as wav:
-        wav.setnchannels(format_params[0])
-        wav.setsampwidth(format_params[1])
-        wav.setframerate(format_params[2])
-        wav.writeframes(b"".join(audio_parts))
+    if provider != "gemini":
+        raise ValueError("Only Gemini Kore narration is supported")
+    key = get_secret("GEMINI_API_KEY")
+    if not key:
+        raise RuntimeError("Set GEMINI_API_KEY")
+    model = os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-lite-tts")
+    voice = CHANNEL_VOICE
+    if getattr(budget.context, "enabled", False):
+        budget.reserve("gemini", model, narration)
+    data = json.loads(_post(
+        "https://generativelanguage.googleapis.com/v1beta/interactions",
+        {"model": model,
+         "input": [{"type": "user_input", "content": [{"type": "text", "text": narration}]}],
+         "response_format": {"type": "audio"},
+         "generation_config": {"speech_config": [{"voice": voice}]}},
+        {"x-goog-api-key": key},
+    ))
+    audio_blocks = [block for step in data.get("steps", []) if step.get("type") == "model_output"
+                    for block in step.get("content", []) if block.get("type") == "audio"]
+    if not audio_blocks or not audio_blocks[-1].get("data"):
+        raise RuntimeError("Gemini TTS did not return audio")
+    try:
+        audio_bytes = base64.b64decode(audio_blocks[-1]["data"], validate=True)
+        with wave.open(io.BytesIO(audio_bytes), "rb") as wav:
+            if wav.getnframes() == 0:
+                raise ValueError("Empty speech audio")
+    except (ValueError, wave.Error) as error:
+        raise RuntimeError("Gemini TTS returned invalid WAV audio") from error
+    path.write_bytes(audio_bytes)
+    return
 
 
 def scene_boundaries(script, voice_path):
@@ -409,11 +325,12 @@ def run_job(job_id, topic, seconds, demo=False, on_render=None, on_stage=None):
             on_stage("GENERATING_AUDIO")
         with LOCK:
             JOBS[job_id]["stage"] = "Creating narration"
-        if voice_path.is_file():
-            if script.get("required_voice") and not demo:
-                recorded = json.loads(voice_path.with_suffix(".provider.json").read_text(encoding="utf-8"))
-                if recorded.get("provider") != "gemini" or recorded.get("voice") != script["required_voice"]:
-                    raise ValueError("Cached narration does not match the requested voice")
+        if not demo:
+            require_kore(script)
+        reuse_audio = voice_path.is_file()
+        if reuse_audio:
+            if not demo:
+                check_kore_cache(voice_path)
             with wave.open(str(voice_path), "rb") as wav:
                 if wav.getnframes() == 0:
                     raise ValueError("Cached narration is empty")
@@ -440,7 +357,7 @@ def run_job(job_id, topic, seconds, demo=False, on_render=None, on_stage=None):
             on_stage("RENDERING")
         with LOCK:
             JOBS[job_id]["stage"] = "Rendering video"
-        if not video_path.is_file() or video_path.stat().st_size < 1000:
+        if not reuse_audio or not video_path.is_file() or video_path.stat().st_size < 1000:
             temporary_video = folder / "video.part.mp4"
             render(script, voice_path, temporary_video, seconds)
             temporary_video.replace(video_path)

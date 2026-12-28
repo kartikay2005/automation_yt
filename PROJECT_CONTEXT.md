@@ -14,7 +14,7 @@ Build a Windows automation system for 30–60 second global history, politics an
 - `phase3.py` serves the local review studio from `video_worker/dashboard/` and delegates workflow actions to the shared API.
 - `phase4.py` checks local production readiness and reports operator attestations. `PHASE4_RUNBOOK.md` documents acceptance.
 - The local draft task checks at sign-in and every 15 minutes while online. Research, generation and reporting run in sequence once per UTC day. A separate logon task serves the studio. This laptop enables per-video upload and scheduling with explicit confirmation in the studio. One user-approved Apollo 11 video was uploaded privately and verified. Public scheduling awaits its first live test.
-- Gemini Kore is the preferred narration voice. New news drafts require a historical connection, source checks and human review. Daily request and render limits remain in force.
+- Gemini Kore is the only permitted narration voice for new channel videos. New news drafts require a historical connection, source checks and human review. Daily request and render limits remain in force.
 
 ## Environment
 Workspace D:\coding\automation, PowerShell, Python in .venv, Intel i5-13500H, 16 GB RAM, no dedicated GPU. FFmpeg is supplied by imageio-ffmpeg. SQLite and artifacts live under ignored output/.

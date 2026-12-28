@@ -14,6 +14,17 @@ from video_worker.queue import Store
 
 
 class DashboardTests(unittest.TestCase):
+    def test_archived_voice_cut_is_hidden_and_cannot_be_approved(self):
+        ident = self.store.add("Old narration")
+        self.store.transition(ident, "CANCELLED", error="Archived Windows narration")
+        keep = self.store.add("New edition")
+        with urlopen(self.base + "/jobs") as response:
+            self.assertEqual([row["id"] for row in json.load(response)], [keep])
+        with self.assertRaises(ValueError):
+            self.store.approve(ident)
+        with self.assertRaises(ValueError):
+            self.store.retry(ident)
+
     def test_logon_worker_without_console(self):
         with patch("sys.stderr", None), urlopen(self.base + "/dashboard/") as response:
             self.assertEqual(response.status, 200)

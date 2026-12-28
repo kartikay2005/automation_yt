@@ -37,8 +37,7 @@ def discover(store):
 
 def narration_deferred(store, cfg):
     """Avoid claiming a script when shared text usage leaves no TTS capacity."""
-    if os.getenv("VOICE_PROVIDER", "gemini").lower() != "gemini":
-        return False
+    app.require_kore()
     model = os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-lite-tts")
     limits = cfg["providers"]["gemini"][model]
     pending = next((r for r in store.list() if r["status"] == "PENDING"), None)

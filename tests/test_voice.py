@@ -73,30 +73,29 @@ class SpeechChunkTest(unittest.TestCase):
         self.assertAlmostEqual(cuts[1], 3.0, delta=0.1)
         self.assertAlmostEqual(cuts[2], 6.0, delta=0.1)
 
-    def test_speechify_fallback_saves_word_timing(self):
-        raw = io.BytesIO()
-        with wave.open(raw, "wb") as wav:
-            wav.setnchannels(1)
-            wav.setsampwidth(2)
-            wav.setframerate(16000)
-            wav.writeframes(b"\x10\x00" * 32000)
-        streaming_header = bytearray(raw.getvalue())
-        streaming_header[40:44] = (0xFFFFFFFE).to_bytes(4, "little")
-        response = {"audio_format": "wav", "audio_data": base64.b64encode(streaming_header).decode(),
-                    "speech_marks": {"chunks": [{"start": 0, "start_time": 0.0},
-                                                {"start": 14, "start_time": 1000}]}}
-        script = {"scenes": [{"narration": "A short test."}, {"narration": "Another scene."}]}
-        settings = {"GEMINI_API_KEY": "test", "SPEECHIFY_API_KEY": "test", "VOICE_PROVIDER": "gemini",
-                    "VOICE_FALLBACK_PROVIDER": "speechify"}
-        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, settings), \
-             patch("video_worker.app._post", side_effect=[RuntimeError("Provider returned HTTP 503"),
-                                                          json.dumps(response).encode()]) as post:
+    def test_plain_script_requires_kore_and_has_no_fallback(self):
+        script = {"scenes": [{"narration": "A short test."}]}
+        with patch.dict(os.environ, {"VOICE_FALLBACK_PROVIDER":"speechify"}, clear=True), patch(
+                "video_worker.app._make_voice_for_provider", side_effect=RuntimeError("Unavailable")) as call:
+            with self.assertRaisesRegex(RuntimeError, "Unavailable"):
+                make_voice(script, Path("unused.wav"), 10)
+            for settings in ({"VOICE_PROVIDER":"windows"}, {"VOICE_PROVIDER":"speechify"},
+                             {"VOICE_PROVIDER":"groq"}, {"GEMINI_TTS_VOICE":"Other"}):
+                with patch.dict(os.environ, settings), self.assertRaisesRegex(ValueError, "Kore"):
+                    make_voice(script, Path("unused.wav"), 10)
+            call.assert_called_once_with("gemini", "A short test.", Path("unused.wav"))
+
+    def test_cache_requires_positive_kore_metadata(self):
+        from video_worker.app import check_kore_cache
+        with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "narration.wav"
-            self.assertEqual(make_voice(script, path, 10), "speechify")
-            self.assertEqual(post.call_count, 2)
-            self.assertEqual(path.read_bytes(), raw.getvalue())
-            self.assertEqual(scene_boundaries(script, path), [0.0, 1.0, 2.0])
-            self.assertEqual(json.loads(path.with_suffix(".provider.json").read_text())["provider"], "speechify")
+            for meta in (None, {"provider":"windows"}, {"provider":"gemini","voice":"Other"}):
+                if meta:
+                    path.with_suffix(".provider.json").write_text(json.dumps(meta))
+                with self.assertRaisesRegex(ValueError, "Kore"):
+                    check_kore_cache(path)
+            path.with_suffix(".provider.json").write_text(json.dumps({"provider":"gemini","voice":"Kore"}))
+            check_kore_cache(path)
 
 
 if __name__ == "__main__":
