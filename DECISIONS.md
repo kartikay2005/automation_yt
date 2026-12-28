@@ -1,5 +1,11 @@
 # Technical decisions
 
+## 28 December 2026 — Per-video public scheduling
+
+Keep daily production separate from publishing. A local studio opt-in exposes a combined confirmation bound to the review fingerprint and release preview. Upload immediately under the shared lock with private visibility and YouTube publishAt. Check the response for the requested time. An unconfirmed upload retains its ID to prevent duplicates.
+
+Try 13:00, 19:00 and 22:30 IST in chronological order with at least one hour of lead time, three hours between local reservations and up to three proposed releases per IST day. These are initial experiments for a mixed audience. The planner cannot see releases created directly in YouTube Studio and does not yet optimize using audience analytics.
+
 - Use a single ordered Windows draft task with logon and repeating triggers. Persist completed stages in the existing scheduled reports, keyed to the same UTC day as the quota ledger. Keep the studio trigger independent.
 
 - Use limited interactive Windows tasks for draft production, including on battery. Never activate publishing as part of draft setup. Save shared Gemini capacity for queued narration before attempting a new AI news draft. Defer production when the existing ledger cannot accommodate narration.

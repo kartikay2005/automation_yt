@@ -91,6 +91,10 @@ def main():
     parser.add_argument("--port", type=int, default=8766)
     parser.add_argument("--open", action="store_true", help="Open the review studio in the default browser")
     args = parser.parse_args()
+    # Local studio opt-in only. Scheduled draft workers never read this flag.
+    if (app.ROOT / "enable-review-publishing").is_file():
+        import os
+        os.environ["WORLD_IN_CONTEXT_YOUTUBE"] = "1"
     url = f"http://127.0.0.1:{args.port}/dashboard/"
     if args.open:
         import webbrowser

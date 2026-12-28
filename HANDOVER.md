@@ -2,6 +2,10 @@
 
 ## Current checkpoint
 
+**Review publishing, 28 December 2026.** This supersedes earlier publishing-disabled notes for the studio. The user authorized enabling future per-video confirmations. Review the cut, sources, thumbnail and metadata, choose Approve & schedule, check the title and IST time, then confirm upload and public release. Approve review only stays local. Keep the laptop awake until YouTube confirms. No unattended Publish task exists. The studio reads the ignored output/enable-review-publishing marker on startup. Remove it and restart WorldInContext-Worker to disable the opt-in with the default environment.
+
+First live scheduled release remains untested. Verify the first user-confirmed time and visibility in YouTube Studio. UPLOAD_UNVERIFIED means an ID exists but the requested private status and time were not confirmed. Inspect the existing video before any further action. Check interrupted sessions before retrying. Do not repeat the Apollo test. Compare early views across windows once there is enough audience data.
+
 **Schedule update, 28 December 2026.** This supersedes the fixed times below. WorldInContext-Generate now runs `video_worker.daily` on user logon and every 15 minutes with network available. It runs research, generation and reporting in order once per UTC day. Check cycle_utc and finished_utc in the three private scheduled reports. Keep the separate Research and Report timers disabled. Worker remains active. Two manual starts succeeded with today's allowance exhausted and the second left all three files unchanged. Confirm the first eligible render after the 05:30 IST reset. No extra production trigger is needed.
 
 28 December 2026, local deployment. This section supersedes the historical notes below. The user authorized morning drafts and one private upload of the reviewed Apollo 11 Kore revision. The upload completed and the YouTube API confirmed processed, private, correct channel and title, no publish date. Do not repeat it. No other uploads or public schedules are authorized.

@@ -39,6 +39,11 @@ def action(ident, name, data):
         if data.get("reviewed") is not True:
             raise ValueError("Human review confirmation required")
         store.approve(ident)
+    elif name == "suggest-release":
+        youtube.publishing_disabled()
+        return youtube.release_preview(store, ident)
+    elif name == "approve-schedule":
+        return youtube.approve_schedule(store, ident, data)
     elif name == "cancel":
         store.request_cancel(ident)
     elif name == "reject":

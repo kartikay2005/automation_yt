@@ -38,6 +38,55 @@ def schedule_utc(value):
 def display_ist(value):
     return datetime.fromisoformat(value).astimezone(IST).isoformat()
 
+def release_preview(store, ident, current=None):
+    """Try India lunch, India evening and a later Europe/Americas window."""
+    current = (current or datetime.now(IST)).astimezone(IST)
+    with store.db() as db:
+        row = db.execute("SELECT * FROM content WHERE id=?", (ident,)).fetchone()
+        if not row or row["status"] not in ("READY_FOR_REVIEW", "APPROVED") or row["youtube_id"] or row["upload_session"]:
+            raise ValueError("Only an unuploaded review can be scheduled.")
+        fingerprint = store.fingerprint(row, db)
+        reserved = [datetime.fromisoformat(r[0]).astimezone(IST) for r in db.execute(
+            "SELECT publish_at FROM content WHERE id != ? AND publish_at IS NOT NULL AND status != 'CANCELLED'", (ident,))]
+    for day in range(len(reserved) + 3):
+        for hour, minute in ((13, 0), (19, 0), (22, 30)):
+            slot = (current + timedelta(days=day)).replace(hour=hour, minute=minute, second=0, microsecond=0)
+            if slot < current + timedelta(hours=1):
+                continue
+            if any(abs(slot - other) < timedelta(hours=3) for other in reserved):
+                continue
+            if sum(other.date() == slot.date() for other in reserved) >= 3:
+                continue
+            return {"time":slot.astimezone(timezone.utc).isoformat(), "fingerprint":fingerprint,
+                    "title":row["title"], "updated":row["updated"]}
+    raise ValueError("No available release time.")
+
+def approve_schedule(store, ident, data):
+    publishing_disabled()
+    if not all(data.get(k) is True for k in ("reviewed", "authorize_upload", "authorize_publication")):
+        raise ValueError("Confirm review, upload and public release.")
+    with upload_lock(store):
+        store.recover_uploads()
+        preview = release_preview(store, ident)
+        if any(data.get(k) != v for k, v in preview.items()):
+            raise ValueError("Video or available time changed. Reopen the confirmation.")
+        store.approve(ident, expected_fingerprint=preview["fingerprint"])
+        store.schedule(ident, preview["time"])
+        store.authorize_schedule(ident, preview["time"])
+        try:
+            _upload(store, ident, True, False)
+        except Exception as error:
+            # A failed preflight must not leave permission for a later unattended retry.
+            with store.db() as db:
+                db.execute("""DELETE FROM publish_permissions WHERE content_id=? AND EXISTS
+                    (SELECT 1 FROM content WHERE id=? AND status='APPROVED')""", (ident, ident))
+                db.execute("""UPDATE content SET publish_at=NULL,updated=? WHERE id=?
+                    AND status='APPROVED' AND publish_at=?""", (now(), ident, preview["time"]))
+            if isinstance(error, OSError):
+                raise RuntimeError("Could not reach YouTube or read the video. Check connectivity and the YouTube connection.") from None
+            raise
+        return store.get(ident)
+
 def request(url, data=None, headers=None, method=None):
     req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
     return urllib.request.urlopen(req, timeout=120)
@@ -210,8 +259,10 @@ def _upload(store, ident, authorize_upload, private_test):
         # Persist session before sending bytes. Never initiate a second upload after an uncertain result.
         with store.db() as db:
             db.execute("UPDATE content SET upload_session=? WHERE id=?", (session, ident))
-        video_id = send_chunks(session, file, token)
-        store.transition(ident, "PRIVATE_UPLOADED" if private_test else "SCHEDULED", youtube_id=video_id, error=None)
+        result = send_chunks(session, file, token)
+        video_id = result["id"]
+        state, warning = release_status(result, None if private_test else row["publish_at"])
+        store.transition(ident, state, youtube_id=video_id, error=warning)
         return video_id
     except Exception:
         store.transition(ident, "FAILED", error="Upload interrupted. Reconcile saved session before retrying.")
@@ -229,6 +280,17 @@ def reviewed_script(store, row, scheduled=False):
             if release > date.fromisoformat(script["as_of"]) + timedelta(days=7):
                 raise ValueError("News source check would be stale at publication")
     return script
+
+def release_status(result, expected):
+    if not expected:
+        return "PRIVATE_UPLOADED", None
+    status = result.get("status") or {}
+    try:
+        if status.get("privacyStatus") == "private" and schedule_utc(status.get("publishAt")) == schedule_utc(expected):
+            return "SCHEDULED", None
+    except ValueError:
+        pass
+    return "UPLOAD_UNVERIFIED", "Uploaded, but YouTube did not confirm the requested release. Check visibility and time in YouTube Studio before taking further action."
 
 def send_chunks(session, file, token, offset=0):
     size = file.stat().st_size
@@ -248,7 +310,7 @@ def send_chunks(session, file, token, offset=0):
                 response = error
             with response:
                 if response.status in (200, 201):
-                    return json.load(response)["id"]
+                    return json.load(response)
                 if response.status != 308:
                     raise RuntimeError("Unexpected upload response")
                 acknowledged = response.headers.get("Range", "")
@@ -282,7 +344,7 @@ def _reconcile(store, ident, authorize_resume):
         response = error
     with response:
         if response.status in (200, 201):
-            video_id = json.load(response)["id"]
+            result = json.load(response)
         elif response.status == 308:
             received = response.headers.get("Range", "")
             offset = int(received.rsplit("-",1)[-1])+1 if received else 0
@@ -296,15 +358,16 @@ def _reconcile(store, ident, authorize_resume):
                     datetime.fromisoformat(row["publish_at"]) <= datetime.now(timezone.utc)):
                 raise ValueError("Scheduled time has passed. Inspect the existing session in YouTube.")
             reviewed_script(store, row, scheduled=intent[0] == "scheduled")
-            video_id = send_chunks(row["upload_session"], file, token, offset)
+            result = send_chunks(row["upload_session"], file, token, offset)
         else:
             raise RuntimeError("Unexpected session response")
     # Preserve the original privacy intent across interrupted uploads.
     with store.db() as db:
         permission = db.execute("SELECT mode FROM publish_permissions WHERE content_id=?", (ident,)).fetchone()
-        status = "SCHEDULED" if permission and permission[0] == "scheduled" else "PRIVATE_UPLOADED"
-        db.execute("UPDATE content SET youtube_id=?,status=?,updated=?,error=NULL WHERE id=?",
-                   (video_id, status, now(), ident))
+        video_id = result["id"]
+        status, warning = release_status(result, row["publish_at"] if permission and permission[0] == "scheduled" else None)
+        db.execute("UPDATE content SET youtube_id=?,status=?,updated=?,error=? WHERE id=?",
+                   (video_id, status, now(), warning, ident))
         store.event(db, ident, "UPLOAD_RECONCILED")
     return {"youtube_id":video_id, "complete":True}
 

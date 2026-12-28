@@ -16,7 +16,8 @@ STATES = {
     "VALIDATING": {"READY_FOR_REVIEW", "FAILED", "CANCELLED"},
     "READY_FOR_REVIEW": {"APPROVED", "CANCELLED"},
     "APPROVED": {"UPLOADING", "CANCELLED"},
-    "UPLOADING": {"SCHEDULED", "PRIVATE_UPLOADED", "FAILED", "QUOTA_EXHAUSTED"},
+    "UPLOADING": {"SCHEDULED", "PRIVATE_UPLOADED", "UPLOAD_UNVERIFIED", "FAILED", "QUOTA_EXHAUSTED"},
+    "UPLOAD_UNVERIFIED": set(),
     "PRIVATE_UPLOADED": {"SCHEDULED"},
     "SCHEDULED": {"PUBLISHED", "FAILED"},
     "FAILED": {"PENDING", "CANCELLED"},
@@ -218,13 +219,15 @@ class Store:
             digest.update(json.dumps(row[field], ensure_ascii=False).encode())
         return digest.hexdigest()
 
-    def approve(self, ident):
+    def approve(self, ident, *, expected_fingerprint=None):
         with self.db() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT * FROM content WHERE id=?", (ident,)).fetchone()
             if not row or row["status"] not in ("READY_FOR_REVIEW", "APPROVED"):
                 raise ValueError("Video is not ready for review")
             fingerprint = self.fingerprint(row, db)
+            if expected_fingerprint is not None and fingerprint != expected_fingerprint:
+                raise ValueError("Review materials changed. Review the video again.")
             db.execute("INSERT OR REPLACE INTO review_fingerprints VALUES(?,?)", (ident, fingerprint))
             db.execute("DELETE FROM publish_permissions WHERE content_id=?", (ident,))
             db.execute("UPDATE content SET status='APPROVED',approved=1,updated=? WHERE id=?", (now(), ident))

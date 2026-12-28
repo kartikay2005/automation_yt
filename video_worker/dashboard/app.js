@@ -9,7 +9,7 @@ const groups = {
   review: ["READY_FOR_REVIEW"],
   active: ["PENDING", "GENERATING", "RENDERING", "VALIDATING"],
   approved: ["APPROVED"],
-  published: ["PRIVATE_UPLOADED", "SCHEDULED", "PUBLISHED"]
+  published: ["PRIVATE_UPLOADED", "SCHEDULED", "PUBLISHED", "UPLOAD_UNVERIFIED"]
 };
 function el(tag, text, cls) {
   const node = document.createElement(tag);
@@ -150,7 +150,7 @@ function renderDetail() {
   fact(facts, "Audience", j.audience || "Global English");
   if (j.stage) fact(facts, "Last production stage", label(j.stage));
   fact(facts, "Duration", j.duration ? Number(j.duration).toFixed(1) + " seconds" : "Awaiting render");
-  if (publishingEnabled || j.publish_at) fact(facts, "Publish time", ist(j.publish_at));
+  if (publishingEnabled || j.publish_at) fact(facts, j.status === "SCHEDULED" ? "Scheduled release" : "Proposed release", ist(j.publish_at));
   if (j.hashtags) fact(facts, "Tags", j.hashtags);
   if (j.error) fact(facts, "Last error", j.error);
   if (j.cancel_requested && running(j))
@@ -228,7 +228,19 @@ function renderDetail() {
   const actions = el("div", null, "actions");
   const act = (name, data) => runAction(j.id, name, data);
   if (j.status === "READY_FOR_REVIEW" || j.status === "APPROVED") {
-    actions.append(button(j.status === "APPROVED" ? "Renew review" : "Approve review", "primary", () =>
+    if (publishingEnabled) actions.append(button("Approve & schedule", "primary", async () => {
+      try {
+        const preview = await request("/jobs/" + j.id + "/suggest-release", {});
+        if (state.selected !== j.id) return;
+        confirmAction("Schedule public release",
+          "I watched “" + (preview.title || j.topic) + "” and checked the script, sources, thumbnail and metadata. " +
+          "Upload to YouTube now and make it public on " + ist(preview.time) +
+          ". This is a suggested time for a mixed audience. It replaces any proposed time.",
+          "Approve, upload & schedule", () => act("approve-schedule", {...preview, reviewed:true,
+            authorize_upload:true, authorize_publication:true}));
+      } catch (e) { notice(e.message, true); }
+    }));
+    actions.append(button(j.status === "APPROVED" ? "Renew review" : "Approve review only", publishingEnabled ? "secondary" : "primary", () =>
       confirmAction("Confirm human review", "Confirm you watched the video and checked the script, sources, thumbnail and metadata.",
         "Approve", () => act("approve", {reviewed:true}))));
     if (publishingEnabled) actions.append(button("Set schedule", "secondary", () => scheduleDialog(j)));
@@ -268,8 +280,12 @@ async function runAction(id, name, data) {
   if (state.busy) return;
   state.busy = true;
   try {
+    if (name === "approve-schedule") notice("Checking the video and uploading to YouTube. Keep the laptop awake.");
     const result = await request("/jobs/" + id + "/" + name, data);
-    notice(name === "reconcile" && !result.complete ?
+    if (name === "approve-schedule") {
+      if (result.status === "SCHEDULED") notice("YouTube confirmed public release on " + ist(result.publish_at));
+      else notice(result.error || "Check the upload in YouTube Studio.", true);
+    } else notice(name === "reconcile" && !result.complete ?
       "Upload session has received " + result.received_bytes + " bytes." : "Action completed.");
     await refresh();
   } catch (e) { notice(e.message, true); }

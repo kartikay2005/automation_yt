@@ -1,5 +1,9 @@
 # Progress
 
+## 28 December 2026 — Review Studio release confirmation
+
+Enabled Approve & schedule on the signed-in laptop. The user chose a mixed Indian and international audience. All 83 tests passed, including simulated uploads, stale confirmations, duplicate prevention and release response checks. JavaScript syntax passed. Restarted the idle Worker and verified health, the served button and a preview for 29 December at 13:00 IST. No live upload, public release or change to existing approvals occurred.
+
 ## Availability-based scheduling, 28 December 2026
 
 Replaced fixed morning times with a signed-in task at logon and a 15-minute network-dependent check. Disabled duplicate timers. All 19 workflow tests passed, including pause, interruption, repeat and UTC rollover cases. Two live Windows starts exited zero and respected the daily cap. Actual wake and next-day rendering remain to be observed.

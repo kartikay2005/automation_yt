@@ -218,6 +218,43 @@ class QueueTests(unittest.TestCase):
         self.store.approve(ident)
         return ident
 
+    def test_mixed_audience_slots(self):
+        from datetime import datetime
+        ident = self.reviewed_upload_fixture("Future edition")
+        current = datetime.fromisoformat("2099-01-01T12:01:00+05:30")
+        def slot():
+            return display_ist(youtube.release_preview(self.store, ident, current)["time"])
+        self.assertEqual(slot(), "2099-01-01T19:00:00+05:30")
+        self.store.schedule(self.store.add("Evening story"), schedule_utc(slot()))
+        self.assertEqual(slot(), "2099-01-01T22:30:00+05:30")
+        self.store.schedule(self.store.add("Midnight news"), schedule_utc(slot()))
+        self.assertEqual(slot(), "2099-01-02T13:00:00+05:30")
+
+    def test_combined_approval(self):
+        ident = self.reviewed_upload_fixture("One confirmation")
+        with patch("video_worker.phase2.default_store", return_value=self.store), \
+             patch("video_worker.quality.validate"), patch("video_worker.youtube.access_token", return_value="test"), \
+             patch("video_worker.youtube.request") as request, patch("video_worker.youtube.send_chunks") as send:
+            preview = action(ident, "suggest-release", {})
+            data = dict(preview, reviewed=True, authorize_upload=True, authorize_publication=True)
+            for change in ({"reviewed":False}, {"authorize_upload":False}, {"authorize_publication":False},
+                           {"fingerprint":"changed"}, {"time":"wrong"}):
+                with self.assertRaises(ValueError):
+                    action(ident, "approve-schedule", {**data, **change})
+            request.assert_not_called()
+            request.return_value.__enter__.return_value.headers = {"Location":"https://example.invalid/session"}
+            send.return_value = {"id":"example","status":{"privacyStatus":"private","publishAt":preview["time"]}}
+            self.assertEqual(action(ident, "approve-schedule", data)["status"], "SCHEDULED")
+            with self.assertRaises(ValueError):
+                action(ident, "approve-schedule", data)
+            send.assert_called_once()
+
+    def test_missing_or_wrong_release_not_confirmed(self):
+        for status in ({}, {"privacyStatus":"private","publishAt":"2099-01-01T13:00:00Z"}):
+            state, warning = youtube.release_status({"status":status}, "2099-01-01T12:00:00+00:00")
+            self.assertEqual(state, "UPLOAD_UNVERIFIED")
+            self.assertTrue(warning)
+
     def test_authorized_scheduled_upload_mocked(self):
         ident = self.reviewed_upload_fixture("Scheduled upload integration test")
         self.store.schedule(ident, "2099-01-01T12:00:00+00:00")
@@ -227,7 +264,8 @@ class QueueTests(unittest.TestCase):
         with patch("video_worker.quality.validate"), \
              patch("video_worker.youtube.access_token", return_value="test"), \
              patch("video_worker.youtube.request", return_value=response) as request, \
-             patch("video_worker.youtube.send_chunks", return_value="test-id"):
+             patch("video_worker.youtube.send_chunks", return_value={"id":"test-id", "status":{
+                 "privacyStatus":"private", "publishAt":"2099-01-01T12:00:00Z"}}):
             self.assertEqual(upload(self.store, ident, True, False), "test-id")
         metadata = json.loads(request.call_args.args[1])
         self.assertEqual(metadata["status"]["publishAt"], "2099-01-01T12:00:00+00:00")
@@ -241,7 +279,7 @@ class QueueTests(unittest.TestCase):
         with patch("video_worker.quality.validate"), \
              patch("video_worker.youtube.access_token", return_value="test"), \
              patch("video_worker.youtube.request", return_value=response) as request, \
-             patch("video_worker.youtube.send_chunks", return_value="test-id"):
+             patch("video_worker.youtube.send_chunks", return_value={"id":"test-id"}):
             self.assertEqual(upload(self.store, ident, authorize_upload=True), "test-id")
         metadata = json.loads(request.call_args.args[1])
         self.assertEqual(metadata["status"]["privacyStatus"], "private")
