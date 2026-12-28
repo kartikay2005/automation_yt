@@ -1,5 +1,9 @@
 # Progress
 
+## 29 December 2026 — Quality planning
+
+Added SHORTS_GUIDE.html with a four-week editorial experiment, worked UN example, offline timing and budget tools, checklist and CSV export. Measured the five built-in scripts locally. Exercised the calculator, word count and CSV generation in Node with a simulated page. No live model calls, renders, uploads or runtime changes.
+
 ## 29 December 2026 — Simplified review actions
 
 Deployed Approve & schedule, Publish now and Reject. Removed the separate approval, private upload and manual scheduling controls from the dashboard. All 87 local tests passed, including mocked public visibility, duplicate prevention and confirmation checks. JavaScript syntax passed. Verified both previews on the restarted studio with the review unchanged. No new upload.

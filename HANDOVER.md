@@ -2,6 +2,8 @@
 
 ## Current checkpoint
 
+**29 December 2026 — Quality guide.** Open SHORTS_GUIDE.html locally. The proposed 16 Shorts and 24 Gemini calls per fresh budget month assume 12 complete human-checked scripts and four successful automated news stories. This is a planning target only. The deployed worker does not reserve six calls or limit automated news to once per week. Suggested next work includes budget pacing and local still previews before narration. Keep production unchanged until implementation is requested.
+
 **29 December 2026 — Review actions.** The studio now offers Approve & schedule, Publish now and Reject for reviewable cuts. This supersedes older review-only instructions. Public actions require a per-video confirmation. Verify the first real upload through each new workflow in YouTube Studio. Neither release path was exercised live during this change. If the response shows UPLOAD_UNVERIFIED, inspect the existing YouTube ID before any retry. Apollo remains public.
 
 **29 December 2026.** Apollo 11 is public and the queue shows PUBLISHED. This supersedes all earlier private status notes. Do not upload again. Studio publication was manual and verified through the API. Automated scheduled release still awaits a separate user-confirmed video. Use Approve & schedule for future public releases and keep review-only actions local.

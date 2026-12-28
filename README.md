@@ -4,6 +4,8 @@ The existing video renderer remains in `video_worker/app.py`, with editorial gra
 
 ## Start here
 
+Open the [Shorts quality guide](SHORTS_GUIDE.html) locally in a browser for a four-week production plan, a worked script, an offline Gemini budget calculator and a printable review checklist.
+
 Follow [Windows account and runtime setup](SETUP_WINDOWS.md) for UiPath, Automation Anywhere Community Edition and the YouTube desktop client.
 
 Double-click [Start Review.cmd](Start%20Review.cmd) to open the existing review studio. It starts a loopback worker when needed. Keep the console open while reviewing. Start Video.cmd still opens the original standalone renderer.
