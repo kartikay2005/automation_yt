@@ -1,0 +1,8 @@
+{
+  "Packages": [
+    { "PackageName": "Studio", "InstallRequested": true, "Parameters": {} },
+    { "PackageName": "Robot", "InstallRequested": true, "Parameters": {} },
+    { "PackageName": "Runtimes", "InstallRequested": true, "Parameters": {} },
+    { "PackageName": "Assistant", "InstallRequested": true, "Parameters": {} }
+  ]
+}

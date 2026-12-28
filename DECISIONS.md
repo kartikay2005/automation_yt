@@ -1,0 +1,35 @@
+# Technical decisions
+
+- Build the UiPath Windows package from a copy of Main.xaml and project.json in ignored output storage. Keep the Studio CLI target local. Check the robot exit code and require a fresh workflow result. File detection, compatibility checks and native execution are separate signals.
+- Use Automation Anywhere Community Edition for attended runs. A separate Windows task can invoke the same worker for daily production after acceptance. Do not rely on unattended Community Edition licensing.
+- Use loopback OAuth with state and PKCE for YouTube. The Windows setup helper confirms the channel locally, then saves the client and refresh token together in Credential Manager. Recheck that channel before any upload or reconciliation. Older connections need reconfirmation before transferring videos. Setup leaves the global publishing switch unchanged.
+
+- Serialize an entire bot batch under the existing production lock. Recheck settings between claims and count existing UTC claims. Share the same runner across desktop bots and scheduled tasks. Return aggregate JSON to bots.
+- Windows desktop speech is an optional local path. It skips source notes requiring remote scripting. Preserve the normal Gemini and Speechify paths and completed narration.
+- Read checked scripts from the ignored output/inbox folder. Make two-publisher article drafting opt-in and limit attempts to one pair per UTC day. Require exact evidence spans, a second model pass and subsequent human review. Do not archive article bodies or automatically certify facts.
+- Keep scene captions alongside full narration subtitles and scene references. Validate package hashes at production and review. Bind review to the manifest when present. Require a manifest on jobs that recorded packaging.
+- Keep YouTube disabled by default. A separate operator environment opt-in makes the existing adapter usable after acceptance. Never infer video approval or upload permission from that switch. Confirm the exact public schedule and recheck news freshness at upload and resume.
+
+- Keep the existing Pillow and FFmpeg renderer because it already produces satisfactory videos on the laptop CPU.
+- Use SQLite with transactional claims and filesystem locks to prevent duplicate production. Keep storage access behind Store for a future database migration.
+- Use Gemini speech by default and Speechify as fallback. Both previously succeeded in short live checks. Credentials are stored in Windows Credential Manager.
+- Reserve local request and character budgets before calls. Provider account billing and remaining balance still require separate verification.
+- Use sourced briefs and source notes for factual content. News headlines are research leads and require verification.
+- Require human review after technical validation. Publishing needs explicit per-video authorization. Store timestamps in UTC and interpret naive scheduling times as IST.
+- Use Windows Task Scheduler for local scheduling. Automation Anywhere Community Edition has restrictions on unattended runs.
+- Keep the dashboard for Phase 3. Document the current API in API.md.
+- Bind human approval to a SHA-256 fingerprint of the script, video, thumbnail and publishing metadata. Require renewed review after changes.
+- Revoke publication authorization when the schedule changes or approval is renewed. Claim an upload transactionally against the current schedule and authorization.
+- Phase 3 uses dependency-free HTML, CSS and JavaScript served on loopback alongside the shared API. Keep domain decisions on the server and tokens in page memory only.
+- Phase 4 focuses on production acceptance. Offline checks never invoke live providers. Operator attestations are labeled separately from automated passes.
+- Run the Phase 4 smoke job in a temporary workspace under the production lock. Use the shared Phase 2 demo command with an audible signal so the same quality gate applies.
+- Serialize upload and reconciliation against the same database lock. Recover interrupted uploads only while that lock is held.
+- Start the review studio at logon so the dashboard and shared JSON API are available from the same worker.
+- Phase 2B keeps discovered RSS headlines in a persistent research backlog until corroborated source notes are available. Publishing and YouTube analytics are disabled during this phase.
+- Supplied source notes are queued atomically with the backlog item. Structural validation does not certify claims. New renders receive estimated scene captions and a local review manifest.
+- Persist production settings in the existing SQLite database. Pause stops future claims while an active render finishes. Existing queue entries retain their previous ordering.
+- Wikipedia search results are stored as candidate links. Independent corroboration remains necessary before factual claims can be treated as verified.
+- Record production stages separately from the existing queue states so existing records and API status values remain compatible.
+- New review packages record file hashes and are integrity-checked before entering review. Existing review artifacts are left as they are.
+- Generate narration in temporary storage and publish its WAV only after successful generation. Store timed storyboard, production metadata and provider-usage files in new review packages.
+- Persist active-job cancellation requests and honor them at stage boundaries and during interrupted-job recovery. A render or provider request already in progress is allowed to finish.

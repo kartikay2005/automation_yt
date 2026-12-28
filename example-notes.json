@@ -1,0 +1,18 @@
+{
+  "topic": "How a 1989 press conference helped open the Berlin Wall",
+  "category": "history",
+  "audience": "Global English",
+  "brief": {
+    "title": "The night the wall opened",
+    "category": "history",
+    "date": "9 NOV 1989",
+    "sources": [
+      {"name": "German Federal Government", "url": "https://www.bundesregierung.de/breg-en/service/archive/archive/9-november-a-historically-signficant-date-411370"},
+      {"name": "German Bundestag", "url": "https://www.bundestag.de/dokumente/textarchiv/1989-11-09-mauerfall-337756"}
+    ],
+    "facts": [
+      {"text": "An East German official announced new travel rules on 9 November 1989.", "source": 0},
+      {"text": "Crowds gathered at checkpoints and guards eventually let people through.", "source": 1}
+    ]
+  }
+}

@@ -1,0 +1,81 @@
+<Activity x:Class="WorldInContext.Main"
+ xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:sd="clr-namespace:System.Diagnostics;assembly=System.Diagnostics.Process"
+ xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib">
+  <x:Members>
+    <x:Property Name="in_Root" Type="InArgument(x:String)" />
+    <x:Property Name="in_Mode" Type="InArgument(x:String)" />
+    <x:Property Name="out_Report" Type="OutArgument(x:String)" />
+  </x:Members>
+  <TextExpression.NamespacesForImplementation>
+    <scg:List x:TypeArguments="x:String" Capacity="4">
+      <x:String>System</x:String>
+      <x:String>System.IO</x:String>
+      <x:String>System.Diagnostics</x:String>
+      <x:String>Microsoft.VisualBasic</x:String>
+    </scg:List>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <scg:List x:TypeArguments="AssemblyReference" Capacity="5">
+      <AssemblyReference>System.Private.CoreLib</AssemblyReference>
+      <AssemblyReference>System.Runtime</AssemblyReference>
+      <AssemblyReference>System.Diagnostics.Process</AssemblyReference>
+      <AssemblyReference>System.IO.FileSystem</AssemblyReference>
+      <AssemblyReference>Microsoft.VisualBasic.Core</AssemblyReference>
+    </scg:List>
+  </TextExpression.ReferencesForImplementation>
+  <Sequence DisplayName="Run shared channel workflow">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="sd:Process" Name="worker" />
+      <Variable x:TypeArguments="x:String" Name="root" />
+      <Variable x:TypeArguments="x:String" Name="mode" />
+      <Variable x:TypeArguments="x:String" Name="reportName" />
+      <Variable x:TypeArguments="sd:ProcessStartInfo" Name="info" />
+    </Sequence.Variables>
+    <Assign DisplayName="Resolve project directory">
+      <Assign.To><OutArgument x:TypeArguments="x:String">[root]</OutArgument></Assign.To>
+      <Assign.Value><InArgument x:TypeArguments="x:String">[System.IO.Path.GetFullPath(If(String.IsNullOrWhiteSpace(in_Root), If(System.IO.File.Exists("Invoke-Workflow.ps1"), "..", "."), in_Root))]</InArgument></Assign.Value>
+    </Assign>
+    <Assign DisplayName="Select workflow mode">
+      <Assign.To><OutArgument x:TypeArguments="x:String">[mode]</OutArgument></Assign.To>
+      <Assign.Value><InArgument x:TypeArguments="x:String">[If(String.IsNullOrWhiteSpace(in_Mode), "Preflight", in_Mode)]</InArgument></Assign.Value>
+    </Assign>
+    <If DisplayName="Check supported modes" Condition="[System.Array.IndexOf(New String() {&quot;Preflight&quot;, &quot;Generate&quot;, &quot;Offline&quot;, &quot;Research&quot;, &quot;Report&quot;, &quot;Maintain&quot;, &quot;Publish&quot;}, mode) &lt; 0]">
+      <If.Then><Throw DisplayName="Reject unsupported mode" Exception="[New System.ArgumentException(&quot;Unsupported mode&quot;)]" /></If.Then>
+    </If>
+    <Assign DisplayName="Choose unique report name">
+      <Assign.To><OutArgument x:TypeArguments="x:String">[reportName]</OutArgument></Assign.To>
+      <Assign.Value><InArgument x:TypeArguments="x:String">["uipath-" + System.Guid.NewGuid().ToString("N") + ".json"]</InArgument></Assign.Value>
+    </Assign>
+    <Assign DisplayName="Configure PowerShell runner">
+      <Assign.To><OutArgument x:TypeArguments="sd:ProcessStartInfo">[info]</OutArgument></Assign.To>
+      <Assign.Value><InArgument x:TypeArguments="sd:ProcessStartInfo">[New System.Diagnostics.ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -File """ + System.IO.Path.Combine(root, "rpa", "Invoke-Workflow.ps1") + """ -Mode " + If(mode = "Offline", "Generate -Offline", mode) + " -ResultFile " + reportName) With {.UseShellExecute = False, .CreateNoWindow = True, .WorkingDirectory = root}]</InArgument></Assign.Value>
+    </Assign>
+    <InvokeMethod DisplayName="Start local runner" TargetType="sd:Process" MethodName="Start">
+      <InvokeMethod.Parameters>
+        <InArgument x:TypeArguments="sd:ProcessStartInfo">[info]</InArgument>
+      </InvokeMethod.Parameters>
+      <InvokeMethod.Result>
+        <OutArgument x:TypeArguments="sd:Process">[worker]</OutArgument>
+      </InvokeMethod.Result>
+    </InvokeMethod>
+    <InvokeMethod DisplayName="Wait for result" MethodName="WaitForExit">
+      <InvokeMethod.TargetObject>
+        <InArgument x:TypeArguments="sd:Process">[worker]</InArgument>
+      </InvokeMethod.TargetObject>
+    </InvokeMethod>
+    <If DisplayName="Check runner exit code" Condition="[worker.ExitCode &lt;&gt; 0]">
+      <If.Then><Throw DisplayName="Report unsuccessful run" Exception="[New System.Exception(&quot;Channel workflow failed. Inspect the local queue.&quot;)]" /></If.Then>
+    </If>
+    <Assign DisplayName="Read workflow report">
+      <Assign.To><OutArgument x:TypeArguments="x:String">[out_Report]</OutArgument></Assign.To>
+      <Assign.Value><InArgument x:TypeArguments="x:String">[System.IO.File.ReadAllText(System.IO.Path.Combine(root, "output", "rpa", reportName))]</InArgument></Assign.Value>
+    </Assign>
+    <InvokeMethod DisplayName="Release process handle" MethodName="Dispose">
+      <InvokeMethod.TargetObject>
+        <InArgument x:TypeArguments="sd:Process">[worker]</InArgument>
+      </InvokeMethod.TargetObject>
+    </InvokeMethod>
+  </Sequence>
+</Activity>

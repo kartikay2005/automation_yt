@@ -1,0 +1,101 @@
+# Latest handover
+
+## Resume here first — 28 December 2026
+
+Open D:\coding\automation on the same Windows PC and follow AGENTS.md. The sections below are historical. This checkpoint supersedes earlier installation and license blockers. The user requested a pause and GitHub checkpoint. Resume browser work only on a new request. Recheck live state before making changes.
+
+1. **Automation Anywhere is installed. Do not reinstall.** The Windows Bot Agent 23.40.30 service was running. The Automation 360 Chrome extension was off. With user permission it was switched on, confirmed enabled, and the [Community Control Room](https://community.cloud.automationanywhere.digital) Devices page was reloaded. Connect local device → Connect to my computer was clicked. The wizard still showed Install bot agent on the last observation. Computer Use was stopped before registration could be verified. Inspect Devices first. Check browser extension access and registration if disconnected. Once connected, create the attended Task Bot per rpa/automation-anywhere.md. Run Report and Preflight through the native bot and record results. The Python adapter already works locally.
+2. **Google Cloud** project World in Context was created without billing and YouTube Data API v3 showed Enabled. The user completed consent setup in Chrome. [OAuth clients](https://console.cloud.google.com/auth/clients?project=world-in-context-519104) showed no clients then. The Desktop app form was filled as World in Context Windows. Create had not been clicked by the agent. Verify existing clients before creating one. Confirm the account and test user, configure the two scopes in SETUP_WINDOWS.md, keep downloaded JSON outside the repository, and use Connect YouTube.cmd for user consent and channel confirmation. Never put credentials in chat. No live YouTube connection verified.
+3. **UiPath is working.** Native Windows Robot Report and Preflight passed for version 1.1.1 including tests and synthetic render after restoring UiPath.System.Activities. Do not remove the dependency even if Studio flags it unused. The last full suite covered 72 tests.
+4. **Content** remains on this PC under ignored output/. Five videos await human review. Use Start Review.cmd. Preserve cached narration, queue, budgets, and media. The approved free Gemini test stopped at research_required before audit. Do not reset the daily attempt guard. Check the new rejection reason on the next eligible research run. More checked scripts or corroborated drafts are needed for ongoing generation.
+5. **No recurring tasks or live uploads were enabled.** Keep human review, explicit upload approval and separate public schedule permission. Default to private. Complete remaining operator checks in PHASE4_RUNBOOK.md before activating recurring generation. Never enable billing.
+
+GitHub stores source and handover only. The live database, media, local build reports, Windows Credential Manager, installed software, and browser sessions stay on the original PC. Public main starts at a clean snapshot. The original commit history is preserved on the local-only branch local-checkpoint. Do not push that branch or use git push --all because its older commit metadata contains a personal email.
+
+## Signed-in Windows verification, 28 December 2026
+
+UiPath Robot Report and Preflight both executed successfully on this PC. Keep UiPath.System.Activities 24.10.7 in project version 1.1.1 even when Studio reports it unused. The package without it failed at runtime with Sequence contains no elements. The Bot Agent service is running. Control Room device registration and Task Bot execution still need evidence.
+
+Google Cloud project World in Context was created without enabling billing. YouTube Data API v3 shows Enabled. OAuth onboarding is pending the Google API Services User Data Policy acknowledgement. Do not recreate the project. No channel connection, upload, schedule or new production run in this follow-up.
+
+## Windows setup, 28 December 2026
+
+Read [SETUP_WINDOWS.md](SETUP_WINDOWS.md). All five curated videos await human review. Two were completed offline via the Python adapter this session. New work needs additional checked scripts in the inbox, verified story briefs or accepted free-provider research. Do not regenerate completed packages. The studio was reachable on loopback port 8766. The fixed Stop job action was verified in an isolated browser test.
+
+UiPath Community was installed for this Windows account. Studio, Robot, Assistant and Runtimes are present. Native Studio analysis and local packaging passed after removing the unused dependency and naming workflow activities. One advisory for a missing Automation Hub URL remains. The actual Robot Report attempt stopped with "A local license is required." Assistant was opened to Sign in. After the user activates a free entitlement, run rpa/Test-UiPath.ps1 -Mode Report and then -Mode Preflight. Do not count the separate Windows Workflow Foundation success as a Robot run.
+
+The user confirmed free Gemini eligibility and billing off. One live two-publisher drafting attempt reserved one request and stopped before the audit, with no script queued. The original generic result did not identify the individual rejection. New controlled reason codes explain future research stops. Keep the once-daily UTC limit intact. The opt-in applied only to the single test process. Speechify and Gemini narration were not used for this test.
+
+The local suite passed 72 tests. Full strict readiness returned 2 with eight passes including the synthetic smoke and installed Robot executables, six open manual checks and the missing Automation Anywhere agent. The channel setup tests used mocked Google responses. Connect YouTube.cmd requires a Desktop app client outside this repository and user consent. Do not request its contents. Keep publishing disabled pending acceptance and explicit per-item authorization. Never enable billing.
+
+Automation Anywhere requires the user's verified Community Edition account and the Bot Agent registered through its Control Room. Follow rpa/automation-anywhere.md and obtain actual Report and Preflight results. Community Edition is attended. No recurring tasks were registered, no videos approved and no uploads or schedules initiated.
+
+## Earlier channel automation checkpoint
+
+UiPath connection follow-up confirmed access to two tenant folders, no Studio solutions and no matching WorldInContext process. The XAML now uses typed process targets. Run rpa/Test-Workflow.ps1 in Windows PowerShell 5.1 to reproduce the passing Report and Preflight checks through Windows Workflow Foundation. This adapts assembly names for the local test host only. The outstanding native step is to open rpa/project.json in UiPath Studio and run it under a Windows robot with access to the checkout.
+
+Open [the local review studio](http://127.0.0.1:8766/dashboard/) or launch Start Review.cmd. A new 51-second Short awaits human review. Two additional new stories are pending. The current UTC production allowance was exhausted after one new render. Do not reset the ledger. Existing output was preserved.
+
+The shared runner defaults to offline Preflight. Report and Generate -Offline were exercised in PowerShell. Windows speech is optional. Generate without -Offline uses configured providers. The two-publisher news drafting switch WORLD_IN_CONTEXT_AUTO_NEWS and the separate YouTube switch WORLD_IN_CONTEXT_YOUTUBE default off. No scheduled tasks were installed. See README.md, rpa/uipath.md and rpa/automation-anywhere.md for operating details.
+
+Verification passed for 64 tests, the synthetic smoke, FFmpeg on the new review video, the adapter-to-PowerShell handoff, repeat result file writes and loopback studio assets. Scheduler registration was stubbed. The BBC and Al Jazeera article read was live. Gemini drafting, auditing and uploads were mocked. AI checks are evidence aids and require editorial review.
+
+Next acceptance steps
+
+1. Watch the new video, inspect its sources, narration rights and estimated subtitles. Keep review and approval human. Confirm account eligibility before cloud generation.
+2. UiPath is connected, but searches found no WorldInContext, video or YouTube automation. Load rpa/project.json in Windows Studio with the project root argument. Run Preflight and Report on a provisioned Windows robot. Create and run the Task Bot around rpa/automation_anywhere.py in a registered Automation Anywhere environment. Neither runtime was located locally.
+3. Complete the provider and independent review checks. YouTube OAuth is missing from the project vault. After production acceptance, complete user consent with a private desktop OAuth client. Obtain explicit authorization per upload and separately for each public schedule. Do not register tasks until acceptance and authorization.
+
+Older entries below describe earlier checkpoints.
+
+## Phase 2B in progress
+
+Active jobs support persistent cancellation requests through the existing cancel action and dashboard Stop job control. In-flight stages finish before cancellation is applied. Restart recovery honors pending requests. All 52 local tests and a synthetic production smoke passed. The dashboard stop control needs browser verification.
+
+New narration is generated in a temporary directory and committed after successful completion. New packages include storyboard.json, production.json and provider-usage.json, with hashes for each manifest artifact. The Phase 3 server exposes these files through package routes. All 49 local tests and a synthetic smoke test passed. Live AI production and native RPA acceptance remain open.
+
+New packages include artifact hashes, which production verifies before READY_FOR_REVIEW. The Phase 3 server exposes manifest and caption endpoints. Cached script writes and retry accounting are now atomic. All 48 local tests passed, and the synthetic production smoke passed. Existing historical packages were not changed and may lack manifests. Autonomous source corroboration and live provider and native RPA acceptance remain incomplete.
+
+Production stages are stored in SQLite and surfaced in job responses, logs and the dashboard. The summary CLI and /production-summary report aggregate production counts, provider usage and output storage. The PowerShell Report mode uses this local summary. All 46 local tests passed. Autonomous source corroboration, complete package coverage, native RPA and live AI runs remain open.
+
+Wikipedia source candidates can be collected via POST /backlog/{id}/sources after configuring WIKIMEDIA_USER_AGENT, and listed by GET at the same path. Candidate search does not verify claims or promote leads. It has mocked tests but no live execution evidence. The isolated dashboard test confirmed settings save and pause persistence, plus the empty research backlog view. All 44 local tests passed.
+
+Persistent production settings and a queue forecast are available through /production-settings and /production-plan. The dashboard exposes settings and research leads. Pause only prevents the next claim. Autonomous refill still uses the two curated history stories. New quota reservations record job IDs for manifest usage summaries, while older reservations remain unattributed. All 42 local tests passed. Dashboard controls need browser verification.
+
+An additional focused regression test passed for migrating an existing usage ledger. A fresh synthetic smoke run verified the package manifest, captions, narration, script and thumbnail.
+
+The backlog now accepts structured notes via POST /backlog/{id}/queue and atomically queues the lead. Source claims still require verification. New renders produce captions.srt and manifest.json with approximate scene timing. These are initial package artifacts, not the complete Phase 2B package. The production-only readiness flag omits deferred publishing checks. All 39 local tests passed.
+
+The user's Phase 2B brief is in the conversation attachment. Read PHASE2B_PLAN.md. Checkpoint e915371 preserves the prior work. YouTube entry points are disabled and RSS leads can be saved through POST /backlog/discover and viewed through GET /backlog. Leads remain RESEARCH_REQUIRED.
+
+All 36 local tests passed after the final guard additions. A live BBC RSS read returned three dated leads after network escalation. No claim verification, live AI production, native RPA execution or YouTube activity occurred.
+
+Next implement source collection and verification, topic planning and production packages. Preserve existing output and stop each job at human review.
+
+No Phase 5 scope is defined in the repository. Confirm the intended scope before implementing a new phase. Phase 4 acceptance remains open.
+
+## Phase 4 checkpoint
+
+The offline readiness tooling and acceptance runbook are implemented. Phase 4 now also exercises the shared queue and renderer in a temporary workspace and exposes that preflight through the PowerShell runner.
+
+## Verification
+
+- The four-phase audit started the Phase 3 CLI on loopback and verified the dashboard assets and shared API against a temporary database. Both existing review artifacts passed FFmpeg, script and thumbnail checks.
+- Added regression checks for upload recovery during an active transfer, changed schedules, and default private uploads. YouTube requests in tests were mocked.
+- PowerShell and RPA project syntax passed. The Windows installer produced all four task definitions with registration stubbed. The worker command now starts Phase 3 so the dashboard and API share a port.
+
+- `python -m video_worker.phase4 --run-tests --smoke --strict` passed local configuration, dependency, FFmpeg, SQLite, all 34 tests and the production smoke job. The synthetic job reached human review.
+- Strict mode returned 2 because manual acceptance is incomplete.
+- The PowerShell runner's Preflight mode returned 0 and emitted JSON with passing test and smoke results.
+- Operator evidence is reported as RECORDED and requires human verification.
+- No live provider calls, uploads, native RPA runs or scheduled-task registrations occurred.
+- The local credential store was unavailable. Standard registry and PATH checks did not establish native RPA availability.
+- Phase 3 was checked in Chrome with synthetic data. The existing renderer, narration and successful artifacts remain preserved.
+
+## Resume next
+
+1. Follow PHASE4_RUNBOOK.md for provider eligibility, editorial review, YouTube OAuth and native RPA acceptance.
+2. Obtain explicit authorization for a specific private upload and separately for public scheduling. Record evidence only after verification.
+3. Arrange Sol's independent code review and resolve findings.
+4. Keep acceptance records private and outside Git. Run the strict preflight with `--run-tests` and `--evidence` when records are available.
+5. Register scheduled tasks only after acceptance and authorization.

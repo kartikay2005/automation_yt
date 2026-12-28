@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.env
+client_secret*.json
+credentials.json
+oauth*.json
+token.json
+output/
+vendor/
+.venv/
+news_candidates.json

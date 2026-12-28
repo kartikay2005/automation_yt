@@ -1,0 +1,35 @@
+"""Keep API keys in the current user's Windows Credential Manager."""
+
+import argparse
+import os
+
+import keyring
+
+
+SERVICE = "stickman-video-automation"
+NAMES = {"GEMINI_API_KEY", "GROQ_API_KEY", "SPEECHIFY_API_KEY"}
+
+
+def get_secret(name):
+    if name not in NAMES:
+        raise ValueError("Unknown credential name")
+    return os.getenv(name) or keyring.get_password(SERVICE, name)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("action", choices=("save-env", "check"))
+    parser.add_argument("name", choices=sorted(NAMES))
+    args = parser.parse_args()
+    if args.action == "save-env":
+        value = os.getenv(args.name)
+        if not value:
+            parser.error(f"Set {args.name} in this process environment first")
+        keyring.set_password(SERVICE, args.name, value)
+        print(f"Stored {args.name} in Windows Credential Manager")
+    else:
+        print(f"{args.name}: {'available' if get_secret(args.name) else 'missing'}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>World in Context · Studio</title>
+  <link rel="stylesheet" href="/dashboard/style.css">
+  <script src="/dashboard/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">W</span><div>World in Context<small>PRODUCTION STUDIO</small></div></div>
+    <div class="nav-label">WORKSPACE</div>
+    <nav aria-label="Workspace">
+      <button class="nav active" data-view="desk"><span aria-hidden="true">▤</span> Review desk</button>
+      <button class="nav" data-view="research"><span aria-hidden="true">◎</span> Research</button>
+      <button class="nav" data-view="usage"><span aria-hidden="true">▥</span> Usage &amp; health</button>
+    </nav>
+    <div class="sidebar-foot"><span class="local-icon">◈</span><div>Local workspace<small>Phase 3 studio</small></div></div>
+  </aside>
+  <main>
+    <header class="topbar"><div class="breadcrumb">Studio <span>/</span> <strong id="crumb">Review desk</strong></div>
+      <div class="top-actions"><button id="access" class="quiet">API access</button><span id="connection" class="connection"><i></i> Connecting</span></div>
+    </header>
+    <div class="content">
+      <section id="desk" class="view">
+        <div class="eyebrow"><span class="line"></span> PRODUCTION WORKSPACE</div>
+        <div class="heading"><div><h1>Review desk</h1><p>Inspect your stories, review the finished cut, and manage publishing.</p></div>
+          <div><button id="settings" class="secondary">Production settings</button> <button id="refresh" class="secondary">↻ Refresh</button></div></div>
+        <div class="metrics" aria-label="Queue summary">
+          <div class="metric"><span>Awaiting review</span><strong id="m-review">—</strong><small><i class="dot amber"></i> Human review</small></div>
+          <div class="metric"><span>In production</span><strong id="m-active">—</strong><small><i class="dot blue"></i> Queued &amp; rendering</small></div>
+          <div class="metric"><span>Approved</span><strong id="m-approved">—</strong><small><i class="dot green"></i> Ready for publishing</small></div>
+          <div class="metric"><span>Published / uploaded</span><strong id="m-published">—</strong><small><i class="dot muted"></i> YouTube state</small></div>
+        </div>
+        <div class="workspace">
+          <section class="panel queue-panel">
+            <div class="panel-head"><div><div class="eyebrow">CONTENT</div><h2>Story queue</h2></div><button id="add" class="small">＋ Add</button></div>
+            <label class="sr-only" for="filter">Filter stories</label>
+            <select id="filter"><option value="all">All statuses</option><option value="review">Awaiting review</option><option value="active">In production</option><option value="approved">Approved</option><option value="other">Other statuses</option></select>
+            <div id="queue" class="queue" aria-live="polite"><p class="empty">Loading stories…</p></div>
+            <button id="process" class="secondary full">Process next story</button>
+          </section>
+          <section class="panel detail-panel" id="detail" aria-live="polite"><p class="empty">Select a story to inspect its details.</p></section>
+        </div>
+      </section>
+      <section id="research" class="view" hidden>
+        <div class="eyebrow"><span class="line"></span> EDITORIAL RESEARCH</div>
+        <div class="heading"><div><h1>Research</h1><p>Explore curated topics and review leads before adding a story.</p></div>
+          <button id="load-research" class="secondary">Refresh topics</button></div>
+        <div class="panel section-panel"><h2>Topic suggestions</h2><p class="subtle">Curated suggestions come from the existing story catalog.</p><div id="research-list"></div></div>
+        <div class="panel section-panel"><h2>Research backlog</h2><p class="subtle">Leads need source notes and claim verification.</p><button id="discover" class="secondary">Discover news leads</button><div id="backlog-list"></div></div>
+      </section>
+      <section id="usage" class="view" hidden>
+        <div class="eyebrow"><span class="line"></span> SYSTEM MONITOR</div>
+        <div class="heading"><div><h1>Usage &amp; health</h1><p>Inspect locally recorded provider usage and circuit status.</p></div>
+          <button id="load-usage" class="secondary">Refresh usage</button></div>
+        <div class="panel section-panel"><h2>Provider ledger</h2><div id="usage-list"></div></div>
+      </section>
+      <div id="notice" role="status" class="notice" hidden></div>
+    </div>
+  </main>
+  <dialog id="modal"><form id="modal-form"><div class="eyebrow">STUDIO ACTION</div><h2 id="modal-title"></h2><div id="modal-body"></div><div class="dialog-actions"><button type="button" id="dismiss" class="secondary">Cancel</button><button id="confirm" class="primary" type="submit">Confirm</button></div></form></dialog>
+</body>
+</html>
