@@ -1,5 +1,9 @@
 # Progress
 
+## 29 December 2026 — First public Short
+
+With explicit confirmation, published the existing Apollo 11 Kore upload in YouTube Studio on Kartikayy Taunk. Studio and the live API confirmed public visibility. The local report now updates private uploads released in Studio. Six setup and 21 Phase 2 tests passed. No duplicate upload or other visibility change.
+
 ## 28 December 2026 — Kore only
 
 Archived the three unapproved Windows cuts without deleting files. Verified the restarted studio shows two reviewable originals, two pending replacements and one private upload. Publishing controls remain enabled. All 85 local tests passed, including mocked provider failures, cache checks and archived approval rejection. No live narration, render or upload was requested.

@@ -11,7 +11,7 @@ def report():
     for video in videos:
         if video.get("status",{}).get("privacyStatus") == "public":
             for row in store.list():
-                if row["youtube_id"] == video["id"] and row["status"] == "SCHEDULED":
+                if row["youtube_id"] == video["id"] and row["status"] in ("SCHEDULED", "PRIVATE_UPLOADED"):
                     store.transition(row["id"], "PUBLISHED")
     path = Path("output/channel_report.json")
     from .queue import now
