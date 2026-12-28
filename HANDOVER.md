@@ -2,6 +2,8 @@
 
 ## Current checkpoint
 
+**Schedule update, 28 December 2026.** This supersedes the fixed times below. WorldInContext-Generate now runs `video_worker.daily` on user logon and every 15 minutes with network available. It runs research, generation and reporting in order once per UTC day. Check cycle_utc and finished_utc in the three private scheduled reports. Keep the separate Research and Report timers disabled. Worker remains active. Two manual starts succeeded with today's allowance exhausted and the second left all three files unchanged. Confirm the first eligible render after the 05:30 IST reset. No extra production trigger is needed.
+
 28 December 2026, local deployment. This section supersedes the historical notes below. The user authorized morning drafts and one private upload of the reviewed Apollo 11 Kore revision. The upload completed and the YouTube API confirmed processed, private, correct channel and title, no publish date. Do not repeat it. No other uploads or public schedules are authorized.
 
 Windows Task Scheduler is active under the signed-in user with limited privileges. The logon studio is running on port 8766. Research at 08:00 IST, Generate at 09:00 and Report at 11:00 each exited zero on manual task start. The first timed cycle is due 29 December. Check output/rpa/scheduled-*.json and Task Scheduler history then. Research can draft with free Gemini when there is no queued work. Telegram and UN Kore editions are next. The daily cap stopped the deployment test from rendering another video. No Publish task exists. Avoid duplicate triggers.

@@ -13,7 +13,7 @@ Build a Windows automation system for 30–60 second global history, politics an
 - `automation.json` controls budgets, daily limit and schedule hours. `API.md` documents endpoints. `README.md` explains operation.
 - `phase3.py` serves the local review studio from `video_worker/dashboard/` and delegates workflow actions to the shared API.
 - `phase4.py` checks local production readiness and reports operator attestations. `PHASE4_RUNBOOK.md` documents acceptance.
-- The approved local schedule runs research at 08:00 IST, generation at 09:00 and reporting at 11:00 while the user is signed in. The logon task serves the review studio. It does not schedule publishing. One user-approved Apollo 11 video was uploaded privately and verified.
+- The local draft task checks at sign-in and every 15 minutes while online. Research, generation and reporting run in sequence once per UTC day. A separate logon task serves the studio. Publishing is disabled. One user-approved Apollo 11 video was uploaded privately and verified.
 - Gemini Kore is the preferred narration voice. New news drafts require a historical connection, source checks and human review. Daily request and render limits remain in force.
 
 ## Environment

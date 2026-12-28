@@ -1,5 +1,7 @@
 # Technical decisions
 
+- Use a single ordered Windows draft task with logon and repeating triggers. Persist completed stages in the existing scheduled reports, keyed to the same UTC day as the quota ledger. Keep the studio trigger independent.
+
 - Use limited interactive Windows tasks for draft production, including on battery. Never activate publishing as part of draft setup. Save shared Gemini capacity for queued narration before attempting a new AI news draft. Defer production when the existing ledger cannot accommodate narration.
 
 - Default to Gemini Kore for the channel. Disable automatic voice substitution unless explicitly requested. Keep replacement cuts separate and include the provider sidecar in new review manifests. Retain the Windows speech option for explicit offline previews.

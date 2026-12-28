@@ -14,6 +14,28 @@ from video_worker.queue import Store, now
 
 
 class WorkflowTests(unittest.TestCase):
+    def test_daily_restarts_resume_once_and_reset_on_utc_day(self):
+        from video_worker import daily
+        folder = self.root / "rpa"
+        with patch.object(daily, "now", return_value="2026-12-28T09:00:00") as clock, \
+             patch.object(workflow, "run") as run:
+            run.side_effect = [{"status": "research_required"}, OSError("busy")]
+            with self.assertRaises(OSError):
+                daily.cycle(self.store, folder)
+            run.side_effect = None
+            run.return_value = {"status": "empty"}
+            daily.cycle(self.store, folder)
+            daily.cycle(self.store, folder)
+            self.assertEqual([c.args[0] for c in run.call_args_list],
+                             ["Research", "Generate", "Generate", "Report"])
+            clock.return_value = "2026-12-29T00:00:01"
+            planning.update_settings(self.store, {"paused": True})
+            daily.cycle(self.store, folder)
+            self.assertEqual(run.call_count, 4)
+            planning.update_settings(self.store, {"paused": False})
+            daily.cycle(self.store, folder)
+            self.assertEqual(run.call_count, 7)
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

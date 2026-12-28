@@ -1,5 +1,9 @@
 # Progress
 
+## Availability-based scheduling, 28 December 2026
+
+Replaced fixed morning times with a signed-in task at logon and a 15-minute network-dependent check. Disabled duplicate timers. All 19 workflow tests passed, including pause, interruption, repeat and UTC rollover cases. Two live Windows starts exited zero and respected the daily cap. Actual wake and next-day rendering remain to be observed.
+
 ## GitHub documentation checkpoint
 
 Reviewed the local deployment handover and updated project context. The latest status and remaining acceptance work are recorded at the top of HANDOVER.md. The GitHub checkpoint contains source and documentation only. Local media, the queue, credentials and operator records remain outside Git.

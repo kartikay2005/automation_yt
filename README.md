@@ -101,6 +101,8 @@ An approved video can be uploaded privately with `action CONTENT_ID upload --dat
 
 ## Windows and RPA
 
+The active setup uses `./rpa/Install-Schedule.ps1 -Research -AutoNews -WhenAvailable`. Windows checks at sign-in and every 15 minutes while awake, signed in and online. The combined Generate task runs research, generation and the report in order. Completed steps are skipped until 00:00 UTC (05:30 IST). Leave the old Research and Report timers disabled. Preserve `output/rpa/scheduled-*.json` as the cycle records. A missed day does not create extra render slots. The fixed-time option below is an alternative.
+
 Use the [UiPath project](rpa/uipath.md) and [Automation Anywhere adapter](rpa/automation-anywhere.md). Both use the project virtual environment and the shared SQLite queue. One possible division is UiPath for Research and Automation Anywhere for Generate and Report. Use one scheduler per mode.
 
 Preview the signed-in Windows draft schedule with `./rpa/Install-Schedule.ps1 -Research -AutoNews -WhatIf`. The AutoNews option enables the two-source check for scheduled research. Pending jobs take priority over new AI drafts. The schedule can run on battery. Omit -WhatIf only to register. The worker starts at logon. Generate runs daily at the configured IST hour, Report two hours later. Online installations can opt into -Research one hour before generation and -Publish at the configured publishing hour. Publish requires the YouTube opt-in in both installer and task environments. Offline excludes those two switches. Registration updates selected tasks only. Use -Remove to remove this project's tasks before changing modes. The computer must be awake and the Windows account available for local production.
