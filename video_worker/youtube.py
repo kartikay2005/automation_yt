@@ -13,7 +13,7 @@ from datetime import datetime, timezone, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from .queue import now
-import keyring
+from .credentials import keyring
 
 SERVICE = "world-in-context-youtube"
 TOKEN_URL = "https://oauth2.googleapis.com/token"

@@ -22,7 +22,7 @@ from urllib.request import Request, urlopen
 from imageio_ffmpeg import get_ffmpeg_exe
 
 from .art import draw_frame, draw_frame_portrait
-from . import budget
+from . import NO_CONSOLE, budget
 from .briefs import brief_story, editorial_story, validate_editorial
 from .credentials import get_secret
 from .editorial import draw_editorial_frame
@@ -314,7 +314,8 @@ def _render(script, voice_path, output_path, seconds):
                "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-ar", "48000",
                "-af", "loudnorm=I=-16:TP=-1.5:LRA=9,apad" if editorial else "apad",
                "-movflags", "+faststart", "-t", str(duration), str(output_path)]
-    process = subprocess.Popen(command, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    process = subprocess.Popen(command, stdin=subprocess.PIPE, stderr=subprocess.PIPE,
+                               creationflags=NO_CONSOLE)
     try:
         for index in range(count):
             # Narration ends before the target duration in some stories. Match

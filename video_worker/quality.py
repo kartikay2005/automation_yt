@@ -9,6 +9,7 @@ from pathlib import Path
 from imageio_ffmpeg import get_ffmpeg_exe
 from PIL import Image
 from .editorial import draw_editorial_frame
+from . import NO_CONSOLE
 
 def ffmpeg():
     return shutil.which("ffmpeg") or get_ffmpeg_exe()
@@ -21,7 +22,7 @@ def validate(video, script):
         raise ValueError("Video exceeds size limit")
     result = subprocess.run([ffmpeg(), "-hide_banner", "-i", str(video), "-vf",
         "scale=160:-2,blackdetect=d=0.5:pix_th=0.10", "-af", "volumedetect",
-        "-f", "null", "-"], capture_output=True, text=True, timeout=600)
+        "-f", "null", "-"], capture_output=True, text=True, timeout=600, creationflags=NO_CONSOLE)
     log = result.stderr
     if result.returncode:
         raise ValueError("Video failed decoding")
@@ -59,7 +60,7 @@ def validate(video, script):
 def thumbnail(video, destination):
     result = subprocess.run([ffmpeg(), "-y", "-loglevel", "error", "-ss", "1",
         "-i", str(video), "-frames:v", "1", "-vf", "scale=360:640", str(destination)],
-        capture_output=True, timeout=60)
+        capture_output=True, timeout=60, creationflags=NO_CONSOLE)
     if result.returncode:
         raise ValueError("Thumbnail extraction failed")
 

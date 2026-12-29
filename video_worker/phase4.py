@@ -14,6 +14,7 @@ import sys
 import tempfile
 import wave
 from pathlib import Path
+from . import NO_CONSOLE
 
 ROOT = Path(__file__).resolve().parent.parent
 LIMITS = ("day_requests", "month_requests", "day_characters", "month_characters")
@@ -80,7 +81,7 @@ def database_check(path):
 def ffmpeg_check():
     try:
         from .quality import ffmpeg
-        result = subprocess.run([ffmpeg(), "-version"], capture_output=True, timeout=15)
+        result = subprocess.run([ffmpeg(), "-version"], capture_output=True, timeout=15, creationflags=NO_CONSOLE)
         return result.returncode == 0
     except (ImportError, OSError, RuntimeError, subprocess.TimeoutExpired):
         return False
@@ -90,7 +91,7 @@ def run_tests(root):
     try:
         result = subprocess.run(
             [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-q"],
-            cwd=root, capture_output=True, timeout=240)
+            cwd=root, capture_output=True, timeout=240, creationflags=NO_CONSOLE)
         return result.returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         return False
@@ -120,7 +121,7 @@ def production_smoke(root):
 
             result = subprocess.run(
                 [sys.executable, "-m", "video_worker.phase2", "demo"],
-                cwd=workspace, capture_output=True, timeout=240,
+                cwd=workspace, capture_output=True, timeout=240, creationflags=NO_CONSOLE,
                 env={**os.environ, "PYTHONPATH": str(root.resolve()), "VIDEO_OUTPUT_DIR": str(output)})
             row = store.get(ident)
             if result.returncode or row["status"] != "READY_FOR_REVIEW":

@@ -3,6 +3,9 @@
 import argparse
 import os
 
+from . import prepare_keyring
+
+prepare_keyring()
 import keyring
 
 

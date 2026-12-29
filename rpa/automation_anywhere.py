@@ -16,7 +16,8 @@ def run(mode="Preflight"):
     if mode == "Offline":
         command.append("-Offline")
     process = subprocess.run(command, cwd=str(root), stdout=subprocess.PIPE,
-                             stderr=subprocess.PIPE, timeout=7200)
+                             stderr=subprocess.PIPE, timeout=7200,
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     try:
         result = json.loads(process.stdout.decode("utf-8-sig"))
     except (ValueError, UnicodeError):

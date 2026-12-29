@@ -2,6 +2,8 @@
 
 ## Current checkpoint
 
+**29 December 2026 — Background console fix.** Active tasks still use pythonw. The idle check exits before keyring or media imports. Windows version detection and FFmpeg children now run without a new console. The logon worker is running and the scheduler is unchanged. If another flash appears, correlate the timestamp with Task Scheduler history and identify the owning process. A full timed production cycle has not been visually observed since the fix.
+
 **29 December 2026 — Quality stages one and two.** The worker is running with the new preview endpoint. The Generate task is ready. Both pending Kore stories have revised copy and illustrations. The GPS story is the next eligible curated candidate, subject to queue and budget availability. It uses GPS.gov, the US Commerce Department and a US Forest Service report. The publication queue and existing approved files remain intact. The new local Apollo comparison is for review only.
 
 Next, inspect the first newly narrated episodes on a phone for caption timing, source labels and pronunciation. Automatic news checks request headroom before drafting but does not reserve six monthly calls. The full audience feedback stage remains open. Collect comparable 48-hour and seven-day results before tuning hooks. No paid services, extra tasks or automatic publication were enabled.

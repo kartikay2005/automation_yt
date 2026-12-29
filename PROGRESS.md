@@ -1,5 +1,9 @@
 # Progress
 
+## 29 December 2026 — Quiet background tasks
+
+Traced an import-time Windows version probe and added windowless creation flags for it and the project’s subprocesses. Completed cycles skip production imports. All 96 tests passed. Checked actual FFmpeg validation and thumbnail flags locally. Restarted the idle studio, verified health and manually started the completed daily task with exit code zero. No new render or external model request.
+
 ## 29 December 2026 — Editorial production upgrade
 
 Added local layout checks before narration, dashboard contact sheets, short captions, updated illustrations and 24 fps rendering. Revised the two unrendered Kore briefs after comparing them with the untouched originals. Added a sourced GPS episode for autonomous refill. Tightened the news budget check and drafting instructions. No Gemini requests, uploads or changes to releases during the upgrade.
