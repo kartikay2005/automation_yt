@@ -62,7 +62,8 @@ def queue_with_notes(store, lead_id, notes, audience="Global English"):
 
 def queue_brief(store, lead_id, notes, audience):
     """Commit a validated draft and its originating lead in the same transaction."""
-    with store.db() as db:
+    from . import originality
+    with originality.intake_lock(store), store.db() as db:
         db.execute("BEGIN IMMEDIATE")
         schema(db)
         row = db.execute("SELECT * FROM research_backlog WHERE id=?", (lead_id,)).fetchone()
@@ -70,6 +71,7 @@ def queue_brief(store, lead_id, notes, audience):
             raise ValueError("Lead is unavailable or already queued")
         if notes.get("category") != row["niche"]:
             raise ValueError("Source notes category must match the lead niche")
+        originality.check(originality.history(store), row["title"], notes)
         for existing in db.execute("SELECT normalized FROM content"):
             if SequenceMatcher(None, row["normalized"], existing[0]).ratio() >= .88:
                 raise ValueError("Duplicate or similar topic")

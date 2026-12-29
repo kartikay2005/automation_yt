@@ -1,5 +1,11 @@
 # Technical decisions
 
+## 29 December 2026 — Cross-project story checks
+
+The user requested cross-project duplicate protection. This supersedes the previous decision to rely solely on article path assignment and avoid reading the other queue during production. Keep separate keys, budgets and queues. Compare non-cancelled story metadata and scripts locally, opening existing histories read-only. Serialize intake across both projects to resolve concurrent submissions. Serialize automatic news research to check the first worker's accepted draft before the other spends text calls. Continue using the shared production lock. The other worker need not be running. If an existing database cannot be read, defer work instead of assuming the history is empty.
+
+Check title and topic terms, normalized URLs, previously stored article hashes and text overlap. Avoid model calls for similarity scoring. Earlier pending submissions take priority. Do not delete existing videos, change existing reviews, or treat a similarity check as editorial approval.
+
 ## 29 December 2026 — One Gemini key per project
 
 Supersedes the optional production roles below. Keep a single copy of the original worker code. Launch Project 2 in its own working directory before importing production modules. Each process uses one fixed Gemini credential for all model calls. No key rotation, pooled quotas, cross-project retries or OpenRouter calls in daily production. Preserve each project's three claims per UTC day and free model allowlist.

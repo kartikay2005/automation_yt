@@ -82,15 +82,17 @@ class Store:
                    (ident, now(), event, str(detail)[:1000]))
 
     def add(self, topic, category="history", audience="Global English", brief=None):
+        from . import originality
         key = normalized(topic)
         if not key or len(topic) > 200:
             raise ValueError("Invalid topic")
         ident = uuid.uuid4().hex
-        with self.db() as db:
+        with originality.intake_lock(self), self.db() as db:
             db.execute("BEGIN IMMEDIATE")
             for row in db.execute("SELECT normalized,status FROM content"):
                 if key == row[0] or (row[1] != "CANCELLED" and SequenceMatcher(None, key, row[0]).ratio() >= .88):
                     raise ValueError("Duplicate or similar topic")
+            originality.check(originality.history(self), topic, brief)
             db.execute("INSERT INTO content(id,topic,normalized,category,audience,brief,status,created,updated) VALUES(?,?,?,?,?,?, 'PENDING',?,?)",
                        (ident, topic, key, category, audience, json.dumps(brief) if brief else None, now(), now()))
             self.event(db, ident, "PENDING")
@@ -269,6 +271,7 @@ class Store:
             self.event(db, ident, "UPLOADING")
 
     def claim(self, daily_limit=3, *, offline=False):
+        from . import originality
         with self.db() as db:
             db.execute("BEGIN IMMEDIATE")
             if db.execute("SELECT 1 FROM content WHERE status IN ('GENERATING','RENDERING','VALIDATING') LIMIT 1").fetchone():
@@ -277,13 +280,23 @@ class Store:
                                (datetime.now(timezone.utc).date().isoformat(),)).fetchone()[0]
             if count >= min(3, daily_limit):
                 return None
-            row = db.execute("""SELECT id FROM content WHERE status='PENDING'
+            candidates = db.execute("""SELECT id,created,topic,brief FROM content WHERE status='PENDING'
                              AND (?=0 OR brief IS NULL OR (json_type(brief, '$.facts') IS NULL
                                   AND json_type(brief, '$.required_voice') IS NULL))
-                             ORDER BY created LIMIT 1""", (int(offline),)).fetchone()
-            if not row:
+                             ORDER BY created,id""", (int(offline),)).fetchall()
+            for ident, created, topic, brief in candidates:
+                try:
+                    originality.check(originality.history(self, current=(created, ident)),
+                                      topic, json.loads(brief) if brief else None)
+                except originality.DuplicateStory as error:
+                    # A stale import or retry must not use a daily generation slot.
+                    db.execute("UPDATE content SET status='CANCELLED',updated=?,error=? WHERE id=?",
+                               (now(), str(error), ident))
+                    self.event(db, ident, "CANCELLED", str(error))
+                    continue
+                break
+            else:
                 return None
-            ident = row[0]
             db.execute("UPDATE content SET status='GENERATING',updated=? WHERE id=?", (now(), ident))
             db.execute("DELETE FROM production_stages WHERE content_id=?", (ident,))
             self.event(db, ident, "GENERATING")

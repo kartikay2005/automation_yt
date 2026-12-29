@@ -11,7 +11,7 @@ def config():
     return json.loads(Path("automation.json").read_text(encoding="utf-8"))
 
 @contextlib.contextmanager
-def exclusive(path=None):
+def exclusive(path=None, *, wait=False):
     if path is None:
         from .projects import machine_lock
         path = machine_lock(app.ROOT, "production.lock")
@@ -20,10 +20,10 @@ def exclusive(path=None):
         f.seek(0)
         if os.name == "nt":
             import msvcrt
-            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            msvcrt.locking(f.fileno(), msvcrt.LK_LOCK if wait else msvcrt.LK_NBLCK, 1)
         else:
             import fcntl
-            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(f, fcntl.LOCK_EX if wait else fcntl.LOCK_EX | fcntl.LOCK_NB)
         try:
             yield
         finally:
@@ -57,13 +57,20 @@ def process_locked(store, demo=False):
     topic = json.loads(row["brief"]) if row["brief"] else row["topic"]
     def rendering():
         store.transition(ident, "RENDERING")
+    def stage_changed(stage):
+        store.record_stage(ident, stage)
+        if stage == "GENERATING_AUDIO" and not demo:
+            from . import originality
+            # Catch renamed or freshly generated scripts before the speech request.
+            script = json.loads((app.ROOT / ident / "script.json").read_text(encoding="utf-8"))
+            originality.check(originality.history(store, current=(row["created"], ident)),
+                              row["topic"], script)
     with app.LOCK:
         app.JOBS[ident] = {"job_id": ident, "status": "running", "topic": row["topic"]}
     budget.context.enabled = not demo
     budget.context.content_id = ident
     try:
-        app.run_job(ident, topic, 45, demo, on_render=rendering,
-                    on_stage=lambda stage: store.record_stage(ident, stage))
+        app.run_job(ident, topic, 45, demo, on_render=rendering, on_stage=stage_changed)
         result = app.JOBS[ident]
         if result["status"] != "ready":
             raise RuntimeError(result.get("error", "Production failed"))

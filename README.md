@@ -13,7 +13,23 @@ Each process runs the original workflow using one fixed Gemini key for writing, 
 
 Each project can claim up to three videos per UTC day. Each currently limits Gemini to three requests per UTC day and 30 per UTC month across text and speech, with character limits in its own config. A complete sourced script usually needs one speech request. A news draft can use two text requests before speech. Six drafts are possible when both have sufficient ready scripts and quota. The monthly limit cannot support six new narrations every day. Failed calls also count. Google limits apply independently of local settings.
 
-Project 2 starts with three original briefs in `project2/stories.py`. Refill either inbox with distinct checked briefs as described below. Daily discovery assigns a BBC article path to one worker consistently. Different articles can cover the same event, so check for overlap before publishing.
+Project 2 starts with three original briefs in `project2/stories.py`. Refill either inbox with distinct checked briefs as described below. Daily discovery assigns a BBC article path to one worker consistently.
+
+### What three fresh videos cost in Gemini requests
+
+| Input for each video | Requests per successful video | Three successful videos |
+|---|---:|---:|
+| Complete, sourced script | 1 for Kore | 3 |
+| Supplied fact notes | 1 for the script and 1 for Kore | 6 |
+| Automated news | 1 draft, 1 evidence check and 1 for Kore | 9 |
+
+These counts assume no failures or cached audio. The last two rows span multiple days under the current limits. Automated news attempts at most one story per project per UTC day. Thirty requests per month is a local spending limit, not an account balance. A rerender with a matching verified script and cached voice needs no new speech request.
+
+### Preventing repeated stories
+
+Both production queues check non-cancelled stories in both local histories, including pending, failed, reviewed, scheduled and published items. They compare topics, titles, source links, article fingerprints, recurring phrases and vocabulary. The checks run locally at intake, before claiming queued work and again before narration. News also checks leads and article extracts before drafting, then the script before the audit request. A previously queued duplicate is marked cancelled with a reason before a generation slot is spent. The original item remains intact.
+
+The other studio can be closed. The comparison reads local files without using its Gemini key. An unreadable existing history can delay work until it is available. Check both studios before release because paraphrases with very different wording can evade matching and closely related subjects can be flagged. This covers the production queues, not videos added directly in YouTube Studio.
 
 From the repository root, use `rpa\Install-Schedule.ps1 -Project2` to register the second studio and hidden draft worker. Use `-Project2 -Remove` to unregister just those tasks. For troubleshooting run `.venv\Scripts\python.exe -m video_worker.project2 daily` or `.venv\Scripts\python.exe -m video_worker.project2 studio`. Do not run the original worker from the repository root with a substituted key. The shared hardware lock permits one batch at a time. A worker finding it busy leaves generation unfinished for the next 15-minute check.
 

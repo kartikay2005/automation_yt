@@ -5,6 +5,7 @@ Build a Windows automation system for 30–60 second global history, politics an
 
 ## Architecture
 - Two independent workers run the same pipeline. Project 1 uses the repository root and port 8766. Project 2 uses `project2/` and port 8767 via `video_worker.project2`. Each has its own Gemini key, controls, daily markers, queue and budget. See README.md for startup and limits.
+- `originality.py` checks local story history across both projects using read-only comparisons. No provider requests or shared Gemini credentials are involved.
 - `video_worker/app.py` renders CPU generated 720×1280 MP4s at 24 fps for editorial Shorts and 15 fps for legacy formats. `editorial.py` draws visual cards. `briefs.py` holds curated sourced stories.
 - `storyboard.py` generates a storyboard from supplied source notes. `budget.py` and `queue.py` reserve provider usage in SQLite.
 - `production.py` claims one job, reuses cached artifacts, invokes the renderer, validates media in `quality.py` and stops at human review.

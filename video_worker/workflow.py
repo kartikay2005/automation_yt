@@ -27,7 +27,8 @@ def discover(store):
         if any(row["status"] == "PENDING" for row in store.list()):
             return {"status": "research_required", "reason": "pending_production", "discovered": len(added)}
         from .crosscheck import prepare
-        with production.exclusive(app.ROOT / "research.lock"):
+        from .projects import machine_lock
+        with production.exclusive(machine_lock(app.ROOT, "research.lock")):
             result = prepare(store, leads)
         return {**result, "discovered": len(added)}
     count = 0

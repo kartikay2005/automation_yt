@@ -1,5 +1,12 @@
 # Progress
 
+## 29 December 2026 — Duplicate protection and actual Gemini usage
+
+- Activated local story checks in both studios and the daily worker. Both studios passed health checks after restart. No new generation, approval, upload or schedule changes.
+- Read-only check of six non-cancelled Project 1 entries and three Project 2 entries found no matches. A retitled copy with changed citations was detected in memory. No queue records were modified by the audit.
+- The UTC day's ledger showed three Kore reservations per project. Project 2 completed all three videos. Project 1 had two successful jobs and one failed job. No text calls appeared for the day. The 30-request monthly limit is local and failed calls count.
+- All 115 local tests passed, including concurrent intake, pre-existing duplicates, altered titles, reused evidence, and the check before speech. No paid or live model tests.
+
 ## 29 December 2026 — Independent Project 2 deployed
 
 - Installed the second hidden Windows sign-in studio and daily draft task. Verified both local studio APIs, project labels, three-video limits and manual publishing flags. Both generation tasks returned success. Running the new task after the completed batch made no duplicate drafts.
