@@ -84,7 +84,9 @@ class API(Handler):
         try:
             if parts == ["health"]:
                 from .planning import settings
-                result = {"status":"ok", "daily_limit":min(config()["daily_videos"], settings(store)["daily_videos"]),
+                from .projects import is_second
+                result = {"status":"ok", "project": 2 if is_second() else 1,
+                          "daily_limit":min(config()["daily_videos"], settings(store)["daily_videos"]),
                           "publishing_enabled":youtube.publishing_enabled()}
             elif parts == ["jobs"]:
                 result = [row for row in store.list() if not (
@@ -112,8 +114,10 @@ class API(Handler):
             elif len(parts) == 3 and parts[0] == "jobs" and parts[2] == "logs":
                 result = store.logs(parts[1])
             elif parts == ["quotas"]:
-                from .free_text import role_status
-                result = {"usage":store.usage(), "health":store.health(), "roles":role_status()}
+                from .projects import is_second
+                project = "Project 2" if is_second() else "Project 1"
+                result = {"usage":store.usage(), "health":store.health(),
+                          "roles":{project: "Gemini · writing, checks and Kore narration"}}
             elif parts == ["analytics"]:
                 result = youtube.statistics(store)
             elif parts == ["research"]:
@@ -161,7 +165,8 @@ class API(Handler):
             elif parts == ["backlog", "discover"]:
                 from .news import discover
                 from .backlog import add_leads
-                leads = discover()["leads"]
+                from .projects import owns_article
+                leads = [lead for lead in discover()["leads"] if owns_article(lead["url"])]
                 result = {"added":len(add_leads(default_store(), leads))}
             elif len(parts) == 3 and parts[0] == "backlog" and parts[2] == "queue":
                 from .backlog import queue_with_notes

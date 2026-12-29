@@ -10,10 +10,15 @@ from .summary import daily_summary
 
 
 def discover(store):
+    from .projects import is_second, owns_article
     prefs = planning.settings(store)
     if prefs["paused"] or "news" not in prefs["niches"]:
         return {"status": "paused" if prefs["paused"] else "news_disabled"}
-    leads = news.discover(limit=30)["leads"]
+    if is_second() and prefs["mode"] == "autonomous":
+        research.refill(production.config()["backlog"], store)
+        if any(row["status"] == "PENDING" for row in store.list()):
+            return {"status": "research_required", "reason": "pending_production", "discovered": 0}
+    leads = [lead for lead in news.discover(limit=30)["leads"] if owns_article(lead["url"])]
     added = backlog.add_leads(store, leads)
     if (prefs["mode"] == "autonomous" and os.getenv("WORLD_IN_CONTEXT_AUTO_NEWS") == "1"
             and os.getenv("VOICE_PROVIDER", "").lower() != "windows"):

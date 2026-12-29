@@ -265,8 +265,11 @@ def caption_track(script, voice_path):
 
 @contextlib.contextmanager
 def render_lock():
+    from .projects import machine_lock
     ROOT.mkdir(parents=True, exist_ok=True)
-    with (ROOT / "render.lock").open("a+b") as f:
+    path = machine_lock(ROOT, "render.lock")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a+b") as f:
         f.seek(0)
         if os.name == "nt":
             import msvcrt

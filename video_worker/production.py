@@ -13,7 +13,8 @@ def config():
 @contextlib.contextmanager
 def exclusive(path=None):
     if path is None:
-        path = app.ROOT / "production.lock"
+        from .projects import machine_lock
+        path = machine_lock(app.ROOT, "production.lock")
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a+b") as f:
         f.seek(0)

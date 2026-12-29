@@ -50,11 +50,6 @@ def main():
     os.environ["VOICE_PROVIDER"] = "gemini"
     os.environ["GEMINI_TTS_VOICE"] = app.CHANNEL_VOICE
     os.environ["VOICE_FALLBACK_PROVIDER"] = ""
-    from . import free_text, planning, production
-    prefs = planning.settings(default_store())
-    if not prefs["paused"] and prefs["mode"] == "autonomous" and not finished(folder, "Research", day):
-        with production.exclusive(folder / "provider-check.lock"):
-            free_text.check_all(pending_only=True)
     cycle(default_store(), app.ROOT / "rpa")
 
 

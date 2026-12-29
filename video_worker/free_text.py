@@ -122,8 +122,9 @@ def role_status():
 
 
 def check_all(*, pending_only=False):
+    from .projects import is_second
     statuses = {}
-    for name in (OPENROUTER, SECOND):
+    for name in ((SECOND,) if is_second() else (OPENROUTER,)):
         try:
             if pending_only:
                 if credentials.keyring.get_password(credentials.SERVICE, name+"_ACTIVE") != "no":
@@ -143,4 +144,5 @@ def check_all(*, pending_only=False):
 
 
 if __name__ == "__main__":
+    # A manual diagnostic must never spend another project's Gemini budget.
     print(json.dumps(check_all()))

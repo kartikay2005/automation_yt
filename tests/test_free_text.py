@@ -39,6 +39,10 @@ class FreeTextTests(unittest.TestCase):
             self.assertFalse(credentials.active_key(ft.OPENROUTER))
             self.assertEqual(set(ft.check_all(pending_only=True).values()), {"verified and enabled"})
             self.assertEqual(ft.check_all(pending_only=True), {})
+            self.assertEqual(call.call_count, 1)
+            with patch("video_worker.projects.is_second", return_value=True):
+                self.assertEqual(ft.check_all(pending_only=True), {ft.SECOND:"verified and enabled"})
+                self.assertEqual(ft.check_all(pending_only=True), {})
             payload = call.call_args_list[0].args[2]
             self.assertTrue(payload["model"].endswith(":free"))
             self.assertFalse(payload["provider"]["allow_fallbacks"])
@@ -59,7 +63,7 @@ class FreeTextTests(unittest.TestCase):
                 ft.router_json("one over", "router")
             self.assertEqual(call.call_count,3)
 
-    def test_second_key_cannot_reset_gemini_budget(self):
+    def test_diagnostic_cannot_reset_its_project_budget(self):
         from video_worker import budget
         for _ in range(3):
             budget.reserve("gemini", ft.GEMINI, "first")
@@ -71,6 +75,9 @@ class FreeTextTests(unittest.TestCase):
         with patch.object(ft,"fetch",side_effect=RuntimeError("Provider returned HTTP 401")) as call:
             ft.check_all(pending_only=True)
             self.assertEqual(ft.check_all(pending_only=True), {})
+            with patch("video_worker.projects.is_second", return_value=True):
+                ft.check_all(pending_only=True)
+                self.assertEqual(ft.check_all(pending_only=True), {})
             self.assertEqual(call.call_count,2)
         self.assertFalse(credentials.active_key(ft.SECOND))
         self.assertFalse(credentials.active_key(ft.OPENROUTER))

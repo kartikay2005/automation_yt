@@ -15,6 +15,9 @@ NAMES = {"GEMINI_API_KEY", "GEMINI_SECONDARY_API_KEY", "OPENROUTER_API_KEY",
 
 
 def get_secret(name):
+    from .projects import is_second
+    if name == "GEMINI_API_KEY" and is_second():
+        name = "GEMINI_SECONDARY_API_KEY"
     if name not in NAMES:
         raise ValueError("Unknown credential name")
     return os.getenv(name) or keyring.get_password(SERVICE, name)

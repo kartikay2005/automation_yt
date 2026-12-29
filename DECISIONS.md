@@ -1,5 +1,11 @@
 # Technical decisions
 
+## 29 December 2026 — One Gemini key per project
+
+Supersedes the optional production roles below. Keep a single copy of the original worker code. Launch Project 2 in its own working directory before importing production modules. Each process uses one fixed Gemini credential for all model calls. No key rotation, pooled quotas, cross-project retries or OpenRouter calls in daily production. Preserve each project's three claims per UTC day and free model allowlist.
+
+Assign BBC paths deterministically to avoid duplicate article processing without a central queue. Use machine-wide production and renderer locks for the laptop. Each studio has its own review opt-in. Both publish to the same configured channel only after individual confirmation. The manual schedule preview reads only the other studio's reserved release times and rechecks under a channel lock. Generation never requires the other project's database or key.
+
 ## 29 December 2026 — Separate optional drafting and audit roles
 
 Pin a free OpenRouter model for public news only and use a second Gemini credential for the independent evidence audit. Keep a single persistent Gemini ledger and separate OpenRouter limits. Verify credentials against synthetic examples before activation, bind activation to the saved credential, and retain the pre-existing path while unconfigured. Do not rotate credentials on quota failures. Keep narration and human review unchanged.

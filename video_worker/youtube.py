@@ -38,6 +38,23 @@ def schedule_utc(value):
 def display_ist(value):
     return datetime.fromisoformat(value).astimezone(IST).isoformat()
 
+def other_release_times(store):
+    """Only the manual channel planner reads the other studio's reserved times."""
+    import sqlite3
+    from contextlib import closing
+    from .projects import ROOT, SECOND
+    first = ROOT / "output" / "content.sqlite3"
+    second = SECOND / "output" / "content.sqlite3"
+    other = {first: second, second: first}.get(store.path.resolve())
+    if other is None or not other.is_file():
+        return []
+    try:
+        with closing(sqlite3.connect(other.as_uri() + "?mode=ro", uri=True, timeout=2)) as db:
+            return [datetime.fromisoformat(row[0]).astimezone(IST) for row in db.execute(
+                "SELECT publish_at FROM content WHERE publish_at IS NOT NULL AND status != 'CANCELLED'")]
+    except (sqlite3.Error, ValueError) as error:
+        raise ValueError("Could not check the channel calendar. Retry scheduling later.") from error
+
 def release_preview(store, ident, current=None, *, immediate=False):
     """Try India lunch, India evening and a later Europe/Americas window."""
     current = (current or datetime.now(IST)).astimezone(IST)
@@ -51,6 +68,7 @@ def release_preview(store, ident, current=None, *, immediate=False):
                     "release":"immediate"}
         reserved = [datetime.fromisoformat(r[0]).astimezone(IST) for r in db.execute(
             "SELECT publish_at FROM content WHERE id != ? AND publish_at IS NOT NULL AND status != 'CANCELLED'", (ident,))]
+    reserved.extend(other_release_times(store))
     for day in range(len(reserved) + 3):
         for hour, minute in ((13, 0), (19, 0), (22, 30)):
             slot = (current + timedelta(days=day)).replace(hour=hour, minute=minute, second=0, microsecond=0)
@@ -211,7 +229,9 @@ def authorize(client_file, confirm_channel=None):
 @contextmanager
 def upload_lock(store):
     from .production import exclusive
-    with exclusive(store.path.with_suffix(".youtube.lock")):
+    from .projects import machine_lock
+    path = store.path.with_suffix(".youtube.lock")
+    with exclusive(machine_lock(path.parent, path.name)):
         yield
 
 def recover_interrupted_uploads(store):

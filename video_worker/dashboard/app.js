@@ -70,6 +70,16 @@ async function refresh(poll = false) {
   const id = ++state.refreshId;
   try {
     const [jobs, health] = await Promise.all([request("/jobs"), request("/health")]);
+    if (health.project) {
+      document.title = "World in Context · Project " + health.project;
+      document.querySelector(".brand small").textContent = "PROJECT " + health.project + " · GEMINI";
+      const other = $("other-project");
+      const number = health.project === 1 ? 2 : 1;
+      other.href = "http://127.0.0.1:" + (8765 + number) + "/dashboard/";
+      other.textContent = "Open Project " + number + " ↗";
+      other.className = "nav";
+      other.hidden = false;
+    }
     if (id !== state.refreshId) return;
     const previous = state.jobs.find(j => j.id === state.selected);
     const publishingChanged = publishingEnabled !== health.publishing_enabled;
@@ -349,7 +359,7 @@ function addDialog(topic = "", category = "history") {
 function showView(view) {
   state.view = view;
   ["desk", "research", "usage"].forEach(v => { $(v).hidden = v !== view; });
-  document.querySelectorAll(".nav").forEach(b => {
+  document.querySelectorAll(".nav[data-view]").forEach(b => {
     b.classList.toggle("active", b.dataset.view === view);
     if (b.dataset.view === view) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
@@ -435,7 +445,7 @@ async function loadUsage() {
       " failures · Blocked until " + ist(r.blocked_until), "script-block")));
   } catch (e) { target.replaceChildren(el("p", e.message, "empty")); }
 }
-document.querySelectorAll(".nav").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
+document.querySelectorAll(".nav[data-view]").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
 $("refresh").onclick = () => refresh();
 $("filter").onchange = renderQueue;
 $("add").onclick = () => addDialog();

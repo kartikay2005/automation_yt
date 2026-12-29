@@ -4,6 +4,7 @@ from .briefs import HISTORY_TOPIC, BERLIN_TOPIC
 from .milestones import EPISODES
 from .queue import normalized, default_store
 from .news import discover
+from .projects import is_second
 
 def score(title, existing, source="curated"):
     key = normalized(title)
@@ -18,7 +19,8 @@ def score(title, existing, source="curated"):
 def research(include_news=False, store=None):
     rows = (store or default_store()).list()
     existing = [r["topic"] for r in rows]
-    leads = [{"title": t, "source": "curated"} for t in (HISTORY_TOPIC, BERLIN_TOPIC, *EPISODES)]
+    topics = () if is_second() else (HISTORY_TOPIC, BERLIN_TOPIC, *EPISODES)
+    leads = [{"title": t, "source": "curated"} for t in topics]
     if include_news:
         leads.extend(discover()["leads"])
     result = []
@@ -46,6 +48,18 @@ def refill(limit=10, store=None, rejected=None):
             active += 1
         except ValueError:
             continue
+    if is_second() and "history" in preferences["niches"]:
+        from project2.stories import STORIES
+        from .briefs import brief_story
+        for story in STORIES:
+            if active >= limit:
+                break
+            brief = brief_story(dict(story, category="history"))
+            try:
+                added.append(store.add(story["title"], "history", brief=brief))
+                active += 1
+            except ValueError:
+                continue
     for lead in research(store=store):
         if active >= limit:
             break

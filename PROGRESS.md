@@ -1,5 +1,15 @@
 # Progress
 
+## 29 December 2026 — Independent Project 2 deployed
+
+- Installed the second hidden Windows sign-in studio and daily draft task. Verified both local studio APIs, project labels, three-video limits and manual publishing flags. Both generation tasks returned success. Running the new task after the completed batch made no duplicate drafts.
+- Live Gemini Project 2 produced three different Kore drafts about the first SMS, the first website and Voyager's portrait of Earth. All three passed package integrity and technical checks, with durations of 36 to 40 seconds. Project 2 used three speech requests. Project 1's count stayed at three. No uploads or publication actions.
+- Local verification passed 106 tests, JavaScript syntax, PowerShell parsing and read-only release previews in both studios. Tests cover missing keys, independent pause and limits, article assignment, shared locks, channel reservations and starter briefs. No live news generation, RPA deployment, reboot test or YouTube integration test in this change.
+
+## 29 December 2026 — Live provider checks
+
+Both new credentials were saved locally. OpenRouter authenticated and reported free tier. The pinned model returned HTTP 429. Google returned the configured Gemini model with generateContent support. The shared local Gemini budget had already reached three requests, so no secondary generation was sent. Four provider tests passed locally. Neither role is activated. The studio reports both checks pending.
+
 ## 29 December 2026 — Optional free drafting and audit providers
 
 Added masked Windows enrollment, budgeted synthetic checks, an allowlisted zero-price OpenRouter draft route for public news, a secondary Gemini audit role and status in Usage & health. All 100 tests passed locally with simulated provider results. Confirmed availability of the free model in the public catalog. After studio restart both additional roles reported Not configured. No live inference, new renders, provider charges or publication changes in this session.

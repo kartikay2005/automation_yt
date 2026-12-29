@@ -1,18 +1,23 @@
 # World in Context automation
 
-## Optional free text providers
+## Two independent Gemini projects
 
-Open **Free provider setup.pyw** or use `.venv\Scripts\pythonw.exe -m video_worker.setup_providers`. Revoke exposed keys first. Use fresh keys from billing-disabled projects and keep the existing Kore credential. The form stores separate Windows Credential Manager entries. It never writes a key to a project file. A checked box is a user attestation, not an automated Google billing check.
-
-The next eligible daily research run tests newly saved entries with short fictional inputs. Use `.venv\Scripts\python.exe -m video_worker.free_text` to test manually. Check **Usage & health** in the studio. Failed checks keep the new role inactive. Re-save a corrected key to request another check. Local quota blocks defer automatic verification. A test consumes one request per model if dispatched.
-
-| Role | When verified | If not configured |
+| | Project 1 | Project 2 |
 |---|---|---|
-| Public news draft | OpenRouter, pinned Gemma free model with a zero price ceiling | Original Gemini text model |
-| Two-source news audit | Secondary Gemini credential | Original Gemini credential |
-| Narration | Original Gemini Kore | No alternate voice |
+| Review | [Studio 1](http://127.0.0.1:8766/dashboard/) | [Studio 2](http://127.0.0.1:8767/dashboard/) |
+| Windows credential | `GEMINI_API_KEY` | `GEMINI_SECONDARY_API_KEY` |
+| Settings and private files | `automation.json` and `output/` | `project2/automation.json` and `project2/output/` |
+| Scheduled tasks | `WorldInContext-Generate` and `WorldInContext-Worker` | `WorldInContext-Project2-Generate` and `WorldInContext-Project2-Worker` |
 
-Only public article excerpts go to OpenRouter during production. Source notes remain on the original path. No same-request retry through another key or paid model. A rejected draft stays out of the production queue. The Gemini request and character ledger is shared across both keys. The three daily render slots and human approval policy are unchanged. Free capacity and model availability vary. A live smoke check is not a quality benchmark.
+Each process runs the original workflow using one fixed Gemini key for writing, checking and Kore speech. Each has its own queue, pause button, quotas, provider health, daily reports and checked-script inbox under its output folder. Use separate billing-disabled Google projects. Replace any keys exposed in chat. Use Windows Credential Manager and the masked **Free provider setup.pyw** for the second credential. OpenRouter stays out of production. A failed key never causes a retry with the other one.
+
+Each project can claim up to three videos per UTC day. Each currently limits Gemini to three requests per UTC day and 30 per UTC month across text and speech, with character limits in its own config. A complete sourced script usually needs one speech request. A news draft can use two text requests before speech. Six drafts are possible when both have sufficient ready scripts and quota. The monthly limit cannot support six new narrations every day. Failed calls also count. Google limits apply independently of local settings.
+
+Project 2 starts with three original briefs in `project2/stories.py`. Refill either inbox with distinct checked briefs as described below. Daily discovery assigns a BBC article path to one worker consistently. Different articles can cover the same event, so check for overlap before publishing.
+
+From the repository root, use `rpa\Install-Schedule.ps1 -Project2` to register the second studio and hidden draft worker. Use `-Project2 -Remove` to unregister just those tasks. For troubleshooting run `.venv\Scripts\python.exe -m video_worker.project2 daily` or `.venv\Scripts\python.exe -m video_worker.project2 studio`. Do not run the original worker from the repository root with a substituted key. The shared hardware lock permits one batch at a time. A worker finding it busy leaves generation unfinished for the next 15-minute check.
+
+Both studios default to review only on a fresh install. An empty `enable-review-publishing` file in the respective private output directory enables the existing per-video confirmation buttons after a studio restart. The two studios use the same configured YouTube channel. Manual scheduling reads reserved times from both studios to avoid collisions and preserves the three proposed releases per IST day. Neither daily task publishes.
 
 The existing video renderer remains in `video_worker/app.py`, with editorial graphics in `editorial.py`. Phase 2 adds a SQLite queue, validation, provider budgets, a YouTube adapter, and local automation commands. Phase 3 adds a local review studio.
 

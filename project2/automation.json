@@ -1,0 +1,13 @@
+{
+  "daily_videos": 3,
+  "audience": "Global English",
+  "backlog": 10,
+  "generation_hour_ist": 9,
+  "publishing_hour_ist": 18,
+  "providers": {
+    "gemini": {
+      "gemini-3.8-flash-lite-tts": {"day_requests": 3, "month_requests": 30, "day_characters": 6000, "month_characters": 60000},
+      "gemini-3.5-flash-lite": {"day_requests": 3, "month_requests": 30, "day_characters": 12000, "month_characters": 120000}
+    }
+  }
+}

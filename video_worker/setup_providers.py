@@ -13,7 +13,7 @@ def main():
     ttk.Label(panel, text="Free provider setup", font=("Segoe UI", 16, "bold")).pack(anchor="w")
     ttk.Label(panel, text="Use replacement keys after revoking any shared in chat.\n"
               "Keys stay in Windows Credential Manager. Leave a field blank to skip it.\n"
-              "Your original Kore key will be kept. No billing settings will change.").pack(anchor="w", pady=10)
+              "Project 2 uses its own Gemini key. OpenRouter is unused in daily production.").pack(anchor="w", pady=10)
     fields = {}
     for name, label in (("GEMINI_SECONDARY_API_KEY","Second Gemini key"),
                         ("OPENROUTER_API_KEY","OpenRouter key")):
@@ -46,7 +46,7 @@ def main():
             return status.configure(text="Windows Credential Manager could not save the settings.")
         root.destroy()
 
-    ttk.Button(panel,text="Save for testing",command=save).pack(side="right")
+    ttk.Button(panel,text="Save keys",command=save).pack(side="right")
     ttk.Button(panel,text="Cancel",command=root.destroy).pack(side="left")
     fields["GEMINI_SECONDARY_API_KEY"].focus_set()
     root.mainloop()
