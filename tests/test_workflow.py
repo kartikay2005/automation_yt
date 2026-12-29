@@ -51,6 +51,7 @@ class WorkflowTests(unittest.TestCase):
         self.root = Path(tmp.name)
         self.store = Store(self.root / "content.sqlite3")
         for p in [patch.object(app, "ROOT", self.root),
+                  patch("video_worker.credentials.active_key", return_value=None),
                   patch.dict(os.environ, {"WORLD_IN_CONTEXT_AUTO_NEWS": "0",
                                           "VOICE_PROVIDER": "gemini", "WIKIMEDIA_USER_AGENT": ""})]:
             p.start()
@@ -210,6 +211,20 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual([s["marker"] for s in script["scenes"]],
                          ["IN THE NEWS", "THE BACKSTORY", "WHAT CHANGED", "WHY IT MATTERS"])
         self.assertEqual(script["scenes"][2]["visual"], "compare")
+        with patch("video_worker.free_text.router_json", return_value=candidate) as writer, \
+             patch("video_worker.free_text.secondary_json", return_value={
+                 "supported":True, "context":True, "payoff":True}) as audit_call, \
+             patch.object(app, "_post") as primary:
+            routed = crosscheck.draft([a,b], evidence, "fixture", "test",
+                                      router_key="router", audit_key="second")
+            self.assertEqual(routed["scenes"],script["scenes"])
+            self.assertEqual(writer.call_args.args[1], "router")
+            self.assertEqual(audit_call.call_args.args[1], "second")
+            primary.assert_not_called()
+            audit_call.return_value = {"supported":False}
+            with self.assertRaisesRegex(ValueError,"research"):
+                crosscheck.draft([a,b], evidence, "fixture", "test",
+                                 router_key="router", audit_key="second")
         for missing in ("context", "payoff"):
             audit = {"supported": True, "context": True, "payoff": True, missing: False}
             with patch("video_worker.storyboard.request_json", side_effect=[candidate, audit]):

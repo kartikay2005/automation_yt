@@ -112,7 +112,8 @@ class API(Handler):
             elif len(parts) == 3 and parts[0] == "jobs" and parts[2] == "logs":
                 result = store.logs(parts[1])
             elif parts == ["quotas"]:
-                result = {"usage":store.usage(), "health":store.health()}
+                from .free_text import role_status
+                result = {"usage":store.usage(), "health":store.health(), "roles":role_status()}
             elif parts == ["analytics"]:
                 result = youtube.statistics(store)
             elif parts == ["research"]:

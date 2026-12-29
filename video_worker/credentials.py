@@ -10,13 +10,25 @@ import keyring
 
 
 SERVICE = "stickman-video-automation"
-NAMES = {"GEMINI_API_KEY", "GROQ_API_KEY", "SPEECHIFY_API_KEY"}
+NAMES = {"GEMINI_API_KEY", "GEMINI_SECONDARY_API_KEY", "OPENROUTER_API_KEY",
+         "GROQ_API_KEY", "SPEECHIFY_API_KEY"}
 
 
 def get_secret(name):
     if name not in NAMES:
         raise ValueError("Unknown credential name")
     return os.getenv(name) or keyring.get_password(SERVICE, name)
+
+
+def active_key(name):
+    """Extra roles are opt-in and bound to the exact key that passed testing."""
+    import hashlib
+    if name not in ("GEMINI_SECONDARY_API_KEY", "OPENROUTER_API_KEY"):
+        raise ValueError("Unknown additional provider")
+    value = get_secret(name)
+    if value and keyring.get_password(SERVICE, name+"_ACTIVE") == hashlib.sha256(value.encode()).hexdigest():
+        return value
+    return None
 
 
 def main():

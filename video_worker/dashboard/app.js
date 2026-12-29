@@ -419,6 +419,9 @@ async function loadUsage() {
   try {
     const data = await request("/quotas");
     target.replaceChildren();
+    for (const [role, status] of Object.entries(data.roles || {})) {
+      target.append(el("p", role + " · " + status, "script-block"));
+    }
     if (!data.usage.length) target.append(el("p", "No local usage recorded.", "empty"));
     data.usage.forEach(r => {
       const row = el("div", null, "ledger-row");

@@ -1,5 +1,9 @@
 # Technical decisions
 
+## 29 December 2026 — Separate optional drafting and audit roles
+
+Pin a free OpenRouter model for public news only and use a second Gemini credential for the independent evidence audit. Keep a single persistent Gemini ledger and separate OpenRouter limits. Verify credentials against synthetic examples before activation, bind activation to the saved credential, and retain the pre-existing path while unconfigured. Do not rotate credentials on quota failures. Keep narration and human review unchanged.
+
 ## 29 December 2026 — Local editorial quality improvements
 
 Preflight editorial copy and drawings locally before speech. Keep the source check and two independent news extracts. Use phrase captions aligned to estimated scene and pause boundaries, with identical timing in the exported subtitle file. Preserve the original audio and normalize only the encoded video. Use 24 fps at the existing portrait size. Cached production audio requires matching Kore voice, model and exact spoken text hash. An isolated preview can also reuse a legacy verified package with its original script and checksummed Kore metadata. No preview is eligible for publication. Review and publication permissions are unchanged.

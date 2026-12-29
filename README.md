@@ -1,5 +1,19 @@
 # World in Context automation
 
+## Optional free text providers
+
+Open **Free provider setup.pyw** or use `.venv\Scripts\pythonw.exe -m video_worker.setup_providers`. Revoke exposed keys first. Use fresh keys from billing-disabled projects and keep the existing Kore credential. The form stores separate Windows Credential Manager entries. It never writes a key to a project file. A checked box is a user attestation, not an automated Google billing check.
+
+The next eligible daily research run tests newly saved entries with short fictional inputs. Use `.venv\Scripts\python.exe -m video_worker.free_text` to test manually. Check **Usage & health** in the studio. Failed checks keep the new role inactive. Re-save a corrected key to request another check. Local quota blocks defer automatic verification. A test consumes one request per model if dispatched.
+
+| Role | When verified | If not configured |
+|---|---|---|
+| Public news draft | OpenRouter, pinned Gemma free model with a zero price ceiling | Original Gemini text model |
+| Two-source news audit | Secondary Gemini credential | Original Gemini credential |
+| Narration | Original Gemini Kore | No alternate voice |
+
+Only public article excerpts go to OpenRouter during production. Source notes remain on the original path. No same-request retry through another key or paid model. A rejected draft stays out of the production queue. The Gemini request and character ledger is shared across both keys. The three daily render slots and human approval policy are unchanged. Free capacity and model availability vary. A live smoke check is not a quality benchmark.
+
 The existing video renderer remains in `video_worker/app.py`, with editorial graphics in `editorial.py`. Phase 2 adds a SQLite queue, validation, provider budgets, a YouTube adapter, and local automation commands. Phase 3 adds a local review studio.
 
 ## Local video quality tools

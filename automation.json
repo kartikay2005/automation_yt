@@ -5,6 +5,9 @@
   "generation_hour_ist": 9,
   "publishing_hour_ist": 18,
   "providers": {
+    "openrouter": {
+      "google/gemma-4-31b-it:free": {"day_requests": 3, "month_requests": 30, "day_characters": 20000, "month_characters": 200000}
+    },
     "gemini": {
       "gemini-3.8-flash-lite-tts": {"day_requests": 3, "month_requests": 30, "day_characters": 6000, "month_characters": 60000},
       "gemini-3.5-flash-lite": {"day_requests": 3, "month_requests": 30, "day_characters": 12000, "month_characters": 120000}

@@ -1,5 +1,9 @@
 # Progress
 
+## 29 December 2026 — Optional free drafting and audit providers
+
+Added masked Windows enrollment, budgeted synthetic checks, an allowlisted zero-price OpenRouter draft route for public news, a secondary Gemini audit role and status in Usage & health. All 100 tests passed locally with simulated provider results. Confirmed availability of the free model in the public catalog. After studio restart both additional roles reported Not configured. No live inference, new renders, provider charges or publication changes in this session.
+
 ## 29 December 2026 — Quiet background tasks
 
 Traced an import-time Windows version probe and added windowless creation flags for it and the project’s subprocesses. Completed cycles skip production imports. All 96 tests passed. Checked actual FFmpeg validation and thumbnail flags locally. Restarted the idle studio, verified health and manually started the completed daily task with exit code zero. No new render or external model request.
